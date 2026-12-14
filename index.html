@@ -466,13 +466,25 @@
       display: none !important;
     }
     .chip {
-      font-size: 14px;
-      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      height: 24px;
+      border-radius: 12px;
+      background: #f5f6f7;
+      box-shadow: inset 0 0 0 1px #d0d6db;
+      color: #303942;
+      font: 400 14px/20px Roboto, sans-serif;
+      padding-left: 10px;
     }
+    .chip span { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+    .chip button { flex: 0 0 24px; height: 24px; padding: 0; margin-left: 4px; background: transparent; border-radius: 50%; }
+    .chip svg { width: 18px; height: 18px; }
+    .chip button:hover rect { fill: #bec5cc; }
     .chips {
       display: flex;
       gap: 8px;
-      overflow: auto;
+      flex-wrap: wrap;
     }
     .chips:empty {
       display: none;
@@ -1613,20 +1625,26 @@
           .replace("one", "запись")
           .replace("few", "записи")
           .replace("many", "записей");
-      $(".chips").innerHTML = rules
-        .map(
-          ([k, o, t], i) =>
-            '<button class="soft chip" onclick="rules.splice(' +
-            i +
-            ',1);reset()">' +
-            fields[k] +
-            " · " +
-            ops[o] +
-            " " +
-            esc(t) +
-            " ×</button>",
-        )
-        .join("");
+      const chips = $(".chips");
+      chips.replaceChildren();
+      rules.forEach(([k, o, t], i) => {
+        const label = [fields[k], ops[o].toLowerCase(), t].filter(Boolean).join("  ");
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        const text = document.createElement("span");
+        text.textContent = text.title = label;
+        const clear = document.createElement("button");
+        clear.type = "button";
+        clear.setAttribute("aria-label", "Снять фильтр " + label);
+        clear.innerHTML = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<rect width=\"18\" height=\"18\" rx=\"9\" fill=\"#E1E5E8\"/>\n<path d=\"M11.3999 5.53906C11.6928 5.24618 12.1676 5.24618 12.4604 5.53906C12.7533 5.83195 12.7533 6.30672 12.4604 6.59961L10.0601 8.99902L12.4604 11.3994C12.7533 11.6923 12.7533 12.1671 12.4604 12.46C12.1676 12.7528 11.6928 12.7528 11.3999 12.46L8.99951 10.0596L6.6001 12.46C6.3072 12.7528 5.83242 12.7528 5.53955 12.46C5.24669 12.1671 5.24673 11.6923 5.53955 11.3994L7.93896 8.99902L5.53955 6.59961C5.24666 6.30672 5.24666 5.83196 5.53955 5.53906C5.83244 5.24618 6.30721 5.24617 6.6001 5.53906L8.99951 7.93848L11.3999 5.53906Z\" fill=\"#303942\"/>\n</svg>\n";
+        clear.onclick = (event) => {
+          rules.splice(i, 1);
+          reset();
+          if (!event.detail) (chips.children[i]?.lastElementChild || chips.lastElementChild?.lastElementChild || $("#filter")).focus();
+        };
+        chip.append(text, clear);
+        chips.append(chip);
+      });
       let vp = $("#viewport"),
         widths = [
           [135, 185, 135, 210, 197, 135, 156, 203, 104],
