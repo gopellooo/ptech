@@ -386,11 +386,12 @@
       gap:16px;
     }
     .fields label {
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      align-items:center;
+      grid-template-columns:200px minmax(0,1fr);
+      align-items:start;
       gap:16px;
       line-height:20px;
     }
+    .fields label > span { padding-block:10px; overflow-wrap:anywhere; }
     .fields select:has(option[value=""]:checked) { color:#727e8a; }
     .fields option { color:#191e24; }
     .fields textarea {
