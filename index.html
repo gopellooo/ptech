@@ -373,10 +373,35 @@
       overflow: auto;
       padding: 2px;
     }
+    dialog:has(.fields) {
+      width: 744px;
+      padding: 28px 32px 32px;
+    }
+    dialog:has(.fields #subscriptionYear) { width:896px; }
+    dialog:has(.fields) form { gap:16px; max-height:min(840px, 92vh - 60px); }
+    dialog:has(.fields) .body { padding:0; }
+    dialog:has(.fields) .body :focus { outline-offset:-2px; }
     .fields {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
+      gap:16px;
+    }
+    .fields label {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      align-items:center;
+      gap:16px;
+      line-height:20px;
+    }
+    .fields select:has(option[value=""]:checked) { color:#727e8a; }
+    .fields option { color:#191e24; }
+    .fields textarea {
+      width:100%;
+      resize:vertical;
+      min-height:64px;
+      font:400 16px/24px Roboto,sans-serif;
+      color:#191e24;
+      border:1px solid #d0d6db;
+      border-radius:5px;
+      padding:7px 8px;
     }
     .drawer {
       margin: 0 0 0 auto;
@@ -1452,7 +1477,7 @@
       if (i === 0 && localStorage.getItem(key) === null)
         for (let j = 10; j < 2048; j++)
           db.push([
-            String(150000 + j),
+            String(151000 + j),
             "Отделение № " + j,
             String(321000 + j),
             ["Ярославль", "Рыбинск", "Ростов"][j % 3],
@@ -1927,33 +1952,76 @@
       render();
       toast(msg);
     }
+    function catalogRows(index, period=year) {
+      const storageKey = "ptech.v1." + index + (index===1 ? "."+period : "");
+      const stored = JSON.parse(localStorage.getItem(storageKey)||"null");
+      if (stored) return stored;
+      const data = structuredClone(directories[index][2]);
+      if(index===1 && period!==2026) data.forEach((row,i)=>row[11]=period+"-"+(i+1));
+      return data;
+    }
+    function fieldOptions(i) {
+      switch (id+"."+i) {
+        case "0.3": return catalogRows(3).map(row=>row[1]);
+        case "0.4": return ["Приём и доставка","Приём","Доставка"];
+        case "0.5": return ["Да","Нет"];
+        case "1.1": return ["Издательство","Агентство"];
+        case "1.2": return ["Отсутствует", ...db.map(row=>row[0])];
+        case "2.4": return directories[2][2].map(row=>row[4]);
+        case "4.3": return ["Тарифный пояс 1","Тарифный пояс 2"];
+        case "5.2": return catalogRows(6).map(row=>row[0]);
+        case "7.1": return catalogRows(3).map(row=>row.join(" · "));
+        case "7.2": return catalogRows(4).map(row=>row.slice(0,2).join(" · "));
+      }
+    }
+    function fieldControl(f,i,r) {
+      const value = r && r[i]!=="—" ? r[i] : "";
+      const label = "<label><span>"+esc(f)+(id===8 && i?", %":"")+"</span>";
+      const attr = ' data-field="'+i+'" '+(!i||id===8?'required':'');
+      const items=fieldOptions(i);
+      if(items){
+        const values=[...new Set([...items,...db.map(row=>row[i]),value])].filter(x=>x && x!=="—");
+        return label+'<select'+attr+'><option value="">Выберите значение</option>'+
+          values.map(x=>'<option value="'+esc(x)+'" '+(x===value?'selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>';
+      }
+      if (/адрес/i.test(f)) return label+'<textarea'+attr+' maxlength="500" rows="2" placeholder="Введите значение">'+esc(value)+'</textarea></label>';
+      const date=f.startsWith("Дата ");
+      const type=date?' maxlength="10" placeholder="ДД.ММ.ГГГГ"': ' maxlength="200" placeholder="Введите значение"';
+      return label+'<input'+attr+type+' value="'+esc(id===8 && i ? value.replace(/%$/,""):value)+'"></label>';
+    }
     function edit(r) {
+      const period=id===1?'<label><span>Подписной год</span><select id="subscriptionYear">'+
+        [2024,2025,2026,2027].map(y=>'<option '+(year===y?'selected':'')+'>'+y+'</option>').join("")+'</select></label>':"";
       let form = modal(
         r ? "Редактировать запись" : "Добавить запись",
         '<div class="fields">' +
-          fields
-            .map(
-              (f, i) =>
-                "<label>" +
-                f +
-                (id === 8 && i ? ", %" : "") +
-                "<input " +
-                (!i || id === 8 ? "required" : "") +
-                ' maxlength="200" placeholder="Введите значение" value="' +
-                esc(r && r[i] !== "—" ? r[i] : "") +
-                '"></label>',
-            )
-            .join("") +
+          period + fields.map((f,i)=>fieldControl(f,i,r)).join("") +
           '</div><p class="red" role="alert"></p>',
         cancel + '<button class="primary">Сохранить</button>',
       );
+      if(id===5) form.querySelector('[data-field="2"]').onchange=e=>{
+        const area=catalogRows(6).find(x=>x[0]===e.target.value);
+        form.querySelector('[data-field="3"]').value=area?.[1]||"";
+      };
       form.onsubmit = (e) => {
         e.preventDefault();
         let values = Array.from(
-            form.querySelectorAll("input"),
+            form.querySelectorAll("[data-field]"),
             (x) => x.value.trim() || "—",
           ),
           err = form.querySelector("p");
+        const dateIndex=fields.findIndex(f=>f.startsWith("Дата "));
+        if(dateIndex>=0 && values[dateIndex]!=="—"){
+          const date=values[dateIndex], [day,month,y]=date.split(".").map(Number);
+          const parsed=new Date(y,month-1,day);
+          if(!/^\d{2}\.\d{2}\.\d{4}$/.test(date)||parsed.getDate()!==day||parsed.getMonth()!==month-1||parsed.getFullYear()!==y){
+            const input=form.querySelector('[data-field="'+dateIndex+'"]');
+            input.setCustomValidity("Введите дату в формате ДД.ММ.ГГГГ");
+            input.oninput=()=>input.setCustomValidity("");
+            input.reportValidity();
+            return;
+          }
+        }
         if (values[0] === "—")
           return (err.textContent = "Заполните первое поле");
         if (id === 8) {
@@ -1962,14 +2030,25 @@
             return (err.textContent = "Укажите ставку от 0 до 100 %");
           values[1] = s + "%";
         }
+        const nextYear=id===1?Number($("#subscriptionYear").value):year;
+        const destination=nextYear===year?db:catalogRows(1,nextYear);
         if (
-          db.some(
+          !(r && destination === db && r[0] === values[0] && (id !== 7 || r[3] === values[3])) &&
+          destination.some(
             (x) =>
               x !== r && x[0] === values[0] && (id !== 7 || x[3] === values[3]),
           )
         )
           return (err.textContent = "Запись с таким кодом уже существует");
-        if (r) db[db.indexOf(r)] = values;
+        if(nextYear!==year){
+          destination.push(values);
+          localStorage.setItem("ptech.v1.1."+nextYear,JSON.stringify(destination));
+          if(r) localStorage.setItem(key,JSON.stringify(db.filter(x=>x!==r)));
+          year=nextYear;
+          key="ptech.v1.1."+year;
+          db=destination;
+          $("#year").value=String(year);
+        } else if (r) db[db.indexOf(r)] = values;
         else db.push(values);
         $("#search").value = "";
         rules = [];
