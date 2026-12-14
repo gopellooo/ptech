@@ -128,8 +128,7 @@
     }
     main {
       margin: 16px max(24px, 5vw);
-      height: calc(100vh - 106px);
-      min-height: 570px;
+      min-height: calc(100vh - 119px);
       background: white;
       border-radius: 8px;
       padding: 24px;
@@ -213,12 +212,10 @@
     }
     .table-area {
       position: relative;
-      flex: 1;
-      min-height: 0;
+      flex: none;
     }
     #viewport {
-      height: 100%;
-      overflow: auto;
+      overflow-x: auto;
       scrollbar-color: #abb7c4 #f6f7f8;
       scroll-padding-top: 70px;
     }
@@ -240,14 +237,29 @@
     th {
       position: sticky;
       top: 0;
+      transform: translateY(var(--header-offset, 0px));
       z-index: 3;
       color: #5a6e81;
       background: #f5f6f7;
       padding: 12px 16px;
       vertical-align: middle;
       font-weight: 600;
-      cursor: pointer;
+      cursor: default;
     }
+    th[data-sort] { cursor: pointer; }
+    th[data-sort]:is(:hover,:focus-visible) { background: #ebedf0; }
+    th[data-sort]:is(:hover,:focus-visible)::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - 7px);
+      right: 4px;
+      width: 9px;
+      height: 14px;
+      background: linear-gradient(to bottom, var(--up,#727e8a) 50%, var(--down,#727e8a) 50%);
+      clip-path: polygon(50% 0,100% 34%,0 34%,50% 0,50% 66%,100% 66%,50% 100%,0 66%,50% 66%);
+    }
+    th[aria-sort="ascending"] { --up: var(--blue); }
+    th[aria-sort="descending"] { --down: var(--blue); }
     td span {
       display: -webkit-box;
       -webkit-line-clamp: 4;
@@ -395,7 +407,10 @@
     }
     #bulk,
     #notify,
+    #notify .square { background: transparent; }
+    #notify .square:hover { background: rgb(0 90 0 / 6%); }
     #filters {
+      position: absolute;
       position: fixed;
       z-index: 9;
       background: white;
@@ -534,7 +549,6 @@
     }
     main {
       margin: 16px max(16px, 5.11905vw);
-      height: calc(100vh - 119px);
       gap: 24px;
     }
     #version {
@@ -599,8 +613,10 @@
       width: 137px;
     }
     #order {
+      margin-left: auto;
       width: 222px;
     }
+    main .search { flex: 0 1 425px; }
     select {
       appearance: none;
       padding-right: 36px;
@@ -1481,8 +1497,8 @@
       }
       pop.hidden = false;
       let rect = $("#filter").getBoundingClientRect();
-      pop.style.top = rect.bottom + 8 + "px";
-      pop.style.left = rect.right - 740 + "px";
+      pop.style.top = window.scrollY + rect.bottom + 8 + "px";
+      pop.style.left = window.scrollX + Math.max(16, Math.min(rect.left, innerWidth - 764)) + "px";
       pop.innerHTML =
         '<form><section><h2 class="grow">Фильтры</h2><button type="button" class="square" aria-label="Закрыть" onclick="pop.hidden=true">' +
         icon("close") +
@@ -1527,6 +1543,14 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") pop.hidden = true;
     });
+    function pinHeader() {
+      const table = $("#viewport table");
+      if (!table) return;
+      const rect = table.getBoundingClientRect();
+      const offset = Math.max(0, Math.min(-rect.top, rect.height - table.tHead.offsetHeight));
+      table.tHead.style.setProperty("--header-offset", offset + "px");
+    }
+    window.addEventListener("scroll", pinHeader, {passive:true});
     function render() {
       let query = $("#search").value.trim().toLowerCase();
       all = db
@@ -1541,7 +1565,7 @@
       page = Math.min(last, page);
       shown = all.slice((page - 1) * size, page * size);
       $("#count").textContent =
-        n +
+        n.toLocaleString("ru-RU") +
         " " +
         new Intl.PluralRules("ru")
           .select(n)
@@ -1593,7 +1617,7 @@
             (f, j) =>
               '<th tabindex="0" data-sort="' +
               j +
-              '" class="' +
+              '" aria-sort="' + (j === sort ? (dir === 1 ? "ascending" : "descending") : "none") + '" class="' +
               (id === 1 && !j ? "pin" : "") +
               '" style="width:' +
               (j === 1 && id !== 1 ? "auto" : widths[j] + "px") +
@@ -1648,6 +1672,7 @@
           vp.scrollLeft + vp.clientWidth < vp.scrollWidth - 1);
       };
       function measureTable() {
+        pinHeader();
         area.style.setProperty("--visible-height", Math.min(vp.clientHeight, table.offsetHeight) + "px");
         area.style.setProperty("--pinned-width", (pinned?.offsetWidth || 0) + "px");
         area.style.setProperty("--actions-start", (vp.clientWidth - (actions?.offsetWidth || 0)) + "px");
@@ -1700,6 +1725,8 @@
           drawer(r);
         }
       };
+      $("#pages").onclick = () => window.scrollTo(0,0);
+      $("#pages").onchange = () => window.scrollTo(0,0);
       $("#pages").innerHTML =
         last === 1 && n <= 25
           ? ""
