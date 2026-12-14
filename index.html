@@ -407,12 +407,11 @@
     .drawer p {
       margin-bottom: 16px;
     }
-    #bulk,
-    #notify,
     #notify .square { background: transparent; }
     #notify .square:hover { background: rgb(0 90 0 / 6%); }
+    #bulk,
+    #notify,
     #filters {
-      position: absolute;
       position: fixed;
       z-index: 9;
       background: white;
@@ -422,7 +421,11 @@
       padding: 16px;
     }
     #bulk {
-      bottom: 42px;
+      bottom: 16px;
+      width: 624px;
+      height: 72px;
+      font: 16px/24px Roboto;
+      gap: 16px;
       left: 50%;
       transform: translateX(-50%);
     }
@@ -436,21 +439,27 @@
       gap: 10px;
     }
     #filters {
-      width: 740px;
+      position: absolute;
+      padding: 24px;
+      width: 780px;
       padding: 24px;
       max-height: 65vh;
       overflow: auto;
     }
     #filters .flex {
-      margin: 16px 0;
+      margin: 20px 0;
+      gap: 16px;
       align-items: end;
     }
+    #filters h2 { font: 500 16px/24px Roboto; align-self: flex-start; }
+    #filters section select { width:222px; }
+    #filters footer { gap:12px; }
+    #more { margin-right:auto; }
+    #more svg path { fill: currentColor; }
+    #conditions .flex:only-child button { display:none; }
     #filters label {
       flex: 1;
       min-width: 0;
-    }
-    #filters label:first-child {
-      flex: 1.45;
     }
     [hidden] {
       display: none !important;
@@ -562,11 +571,21 @@
       border-top: 1px solid #bec5cc;
     }
     #home {
-      width: 448px;
+      width: 580px;
     }
     #home p {
-      margin: 8px 0 0;
+      width:448px;
+      margin: 8px auto 24px;
       font: 16px/24px Roboto;
+    }
+    #tags { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+    #tags button {
+      background:#f5f6f7; border:1px solid #d0d6db; border-radius:12px;
+      color:#333e49; font:400 14px/20px Roboto; letter-spacing:0;
+      height:24px; padding:0 9px;
+    }
+    #tags button:hover, #tags button:focus-visible {
+      background:#eaf5ff; border-color:#88bdec; color:var(--blue);
     }
     h1,
     h2 {
@@ -1377,7 +1396,8 @@
       menu.innerHTML =
         '<span class="grow">Выберите справочник</span>' + icon("down");
       main.innerHTML =
-        '<div id="home"><h1>Выберите справочник</h1><p class="muted">Чтобы увидеть записи, выберите справочник в меню сверху</p></div>';
+        '<div id="home"><h1>Выберите справочник</h1><p class="muted">Чтобы увидеть записи, выберите справочник в меню сверху или выберите из списка ниже</p><div id="tags">' +
+        directories.map(([title],i)=>'<button onclick="openDir('+i+')">'+esc(title)+'</button>').join("")+'</div></div>';
     }
 
     function openDir(i) {
@@ -1402,6 +1422,7 @@
       if (i === 1 && year !== 2026 && !localStorage.getItem(key))
         db.forEach((r, j) => (r[11] = year + "-" + (j + 1)));
       bulk = [4, 7].includes(i);
+      logic = "all";
       selected.clear();
       rules = [];
       sort = 0;
@@ -1483,6 +1504,12 @@
       selected.clear();
       render();
     }
+    let logic = "all";
+    function matching(conditions, mode) {
+      const query = $("#search").value.trim().toLowerCase();
+      return db.filter(r => r.some(v=>v.toLowerCase().includes(query)) &&
+        (!conditions.length || (mode === "any" ? conditions.some(f=>match(r,f)) : conditions.every(f=>match(r,f)))));
+    }
     function filters() {
       if (!pop.hidden) {
         pop.hidden = true;
@@ -1491,13 +1518,23 @@
       pop.hidden = false;
       let rect = $("#filter").getBoundingClientRect();
       pop.style.top = window.scrollY + rect.bottom + 8 + "px";
-      pop.style.left = window.scrollX + Math.max(16, Math.min(rect.left, innerWidth - 764)) + "px";
+      pop.style.left = window.scrollX + Math.max(16, Math.min(rect.left, innerWidth - 804)) + "px";
       pop.innerHTML =
-        '<form><section><h2 class="grow">Фильтры</h2><button type="button" class="square" aria-label="Закрыть" onclick="pop.hidden=true">' +
-        icon("close") +
-        '</button></section><div id="conditions"></div><button type="button" id="more">' +
+        '<form><section><h2 class="grow">Фильтры</h2><select id="logic" aria-label="Связь условий"><option value="all">Все условия (И)</option><option value="any">Любое условие (ИЛИ)</option></select></section><div id="conditions"></div><footer><button type="button" id="more">' +
         icon("add") +
-        'Добавить условие</button><footer><button type="button" onclick="rules=[];pop.hidden=true;reset()">Сбросить</button><button class="primary">Показать</button></footer></form>';
+        'Добавить условие</button><button type="button" onclick="rules=[];logic=\'all\';pop.hidden=true;reset()">Сбросить</button><button class="primary" id="applyRules">Показать</button></footer></form>';
+      const mode = $("#logic");
+      mode.value = logic;
+      function draft() {
+        return Array.from($("#conditions").children, d=>{
+          let [a,b,c]=d.querySelectorAll("select,input");
+          return [+a.value,+b.value,+b.value===7?"":c.value.trim()];
+        });
+      }
+      function preview() {
+        const valid = draft().filter(([,op,t])=>op===7||t);
+        $("#applyRules").textContent="Показать · "+matching(valid,mode.value).length.toLocaleString("ru-RU");
+      }
       function add([k, o, v] = [0, 0, ""]) {
         let d = document.createElement("div");
         d.className = "flex";
@@ -1514,17 +1551,17 @@
         let [, sel, inp, btn] = d.querySelectorAll("select,input,button");
         sel.onchange = () => (inp.disabled = sel.value === "7");
         sel.onchange();
-        btn.onclick = () => d.remove();
+        btn.onclick = (event) => { event.stopPropagation(); d.remove(); preview(); };
         $("#conditions").append(d);
       }
       rules.length ? rules.forEach(add) : add();
-      $("#more").onclick = () => add();
+      $("#more").onclick = () => { add(); preview(); };
+      pop.oninput = pop.onchange = preview;
+      preview();
       pop.querySelector("form").onsubmit = (e) => {
         e.preventDefault();
-        rules = Array.from($("#conditions").children, (d) => {
-          let [a, b, c] = d.querySelectorAll("select,input");
-          return [+a.value, +b.value, c.disabled ? "" : c.value.trim()];
-        });
+        rules = draft().filter(([,op,t])=>op===7||t);
+        logic = mode.value;
         pop.hidden = true;
         reset();
       };
@@ -1545,13 +1582,7 @@
     }
     window.addEventListener("scroll", pinHeader, {passive:true});
     function render() {
-      let query = $("#search").value.trim().toLowerCase();
-      all = db
-        .filter(
-          (r) =>
-            r.some((v) => v.toLowerCase().includes(query)) &&
-            rules.every((f) => match(r, f)),
-        )
+      all = matching(rules,logic)
         .sort((a, b) => dir * cmp(a[sort], b[sort]));
       let n = all.length,
         last = Math.max(1, Math.ceil(n / size));
@@ -1776,13 +1807,9 @@
       $("#checkall").checked = n > 0 && n === shown.length;
       $("#checkall").indeterminate = n > 0 && n < shown.length;
       bar.innerHTML =
-        "<b>Выбрано записей · " +
+        '<span class="grow">Выбрано записей　' +
         selected.size +
-        '</b><button class="red" onclick="removeRows([...selected])">' +
-        icon("del") +
-        'Удалить</button><button aria-label="Снять выбор" onclick="selected.clear();sync()">' +
-        icon("close") +
-        "</button>";
+        '</span><button onclick="selected.clear();sync()">Снять выбор</button><button class="danger" onclick="removeRows([...selected])">Удалить</button>';
     }
     function modal(title, content, buttons = "", side = false) {
       if (dlg.open) dlg.close();
@@ -1917,7 +1944,7 @@
     $("#help").onclick = () =>
       modal(
         "Справка",
-        "<p>Выберите справочник. Поиск проверяет все столбцы, а условия фильтра применяются одновременно.</p><br><p>Нажмите на строку или выберите её клавишей Tab и нажмите Enter. В подробной карточке можно посмотреть все поля. Esc закрывает карточку.</p><br><p>В «Трактовках» и «Реорганизации трактовок» отметьте несколько строк для удаления. Флажок в шапке выбирает текущую страницу.</p><br><p>Это демонстрационный проект. Изменения хранятся только в этом браузере. Не вводите реальные персональные данные.</p>",
+        "<p>Выберите справочник. Поиск проверяет все столбцы, в фильтрах можно выбрать совпадение всех условий или любого из них.</p><br><p>Нажмите на строку или выберите её клавишей Tab и нажмите Enter. В подробной карточке можно посмотреть все поля. Esc закрывает карточку.</p><br><p>В «Трактовках» и «Реорганизации трактовок» отметьте несколько строк для удаления. Флажок в шапке выбирает текущую страницу.</p><br><p>Это демонстрационный проект. Изменения хранятся только в этом браузере. Не вводите реальные персональные данные.</p>",
       );
     home();
   </script>
