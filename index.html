@@ -211,9 +211,14 @@
       top: 10px;
       color: var(--muted);
     }
-    #viewport {
-      overflow: auto;
+    .table-area {
+      position: relative;
       flex: 1;
+      min-height: 0;
+    }
+    #viewport {
+      height: 100%;
+      overflow: auto;
       scrollbar-color: #abb7c4 #f6f7f8;
       scroll-padding-top: 70px;
     }
@@ -252,7 +257,7 @@
     tbody tr {
       cursor: pointer;
     }
-    tbody tr:is(:hover, :focus-within, .chosen) td {
+    tbody tr:is(:hover:not(.returned), :focus-visible, :has(:focus-visible), .chosen) td {
       background: #eaf5ff;
     }
     .ops,
@@ -272,11 +277,23 @@
     th.pin {
       z-index: 4;
     }
-    .left .pin {
-      box-shadow: 4px 0 7px -4px #273a5355;
+    .table-area:before, .table-area:after {
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+      top: 0;
+      height: var(--visible-height);
+      width: 10px;
+      background: linear-gradient(to right, #273a5321, transparent);
     }
-    .left.right .ops {
-      box-shadow: -4px 0 7px -4px #273a5355;
+    .table-area.left:before {
+      content: "";
+      left: var(--pinned-width);
+    }
+    .table-area.right:after {
+      content: "";
+      left: var(--actions-start);
+      transform: translateX(-100%) rotate(180deg);
     }
     .ops button,
     .square {
@@ -287,7 +304,7 @@
       opacity: 0;
       background: transparent;
     }
-    tr:is(:hover, :focus-within) button {
+    tr:is(:hover:not(.returned), :focus-visible, :has(:focus-visible)) button {
       opacity: 1;
     }
     .ops button:hover {
@@ -532,11 +549,8 @@
       width: 448px;
     }
     #home p {
-      margin: 8px 0 24px;
+      margin: 8px 0 0;
       font: 16px/24px Roboto;
-    }
-    #home button {
-      width: 163px;
     }
     h1,
     h2 {
@@ -1323,7 +1337,7 @@
     }
     menu.onclick = () => toggleMenu(choices.hidden);
     document.addEventListener("click", (e) => {
-      if (!e.target.closest("#choices,#menu,#launch")) toggleMenuOnly();
+      if (!e.target.closest("#choices,#menu")) toggleMenuOnly();
     });
     function toggleMenuOnly() {
       choices.hidden = true;
@@ -1349,7 +1363,7 @@
       menu.innerHTML =
         '<span class="grow">Выберите справочник</span>' + icon("down");
       main.innerHTML =
-        '<div id="home"><h1>Выберите справочник</h1><p class="muted">Чтобы увидеть записи, выберите справочник в меню сверху или откройте список кнопкой ниже.</p><button class="primary" id="launch" onclick="toggleMenu(true)">Открыть список</button></div>';
+        '<div id="home"><h1>Выберите справочник</h1><p class="muted">Чтобы увидеть записи, выберите справочник в меню сверху</p></div>';
     }
 
     function openDir(i) {
@@ -1409,7 +1423,7 @@
               .join("") +
             "</select></section>"
           : "") +
-        '<div class="chips"></div><div id="viewport"></div><footer id="pages"></footer>';
+        '<div class="chips"></div><div class="table-area"><div id="viewport"></div></div><footer id="pages"></footer>';
       $("#search").oninput = reset;
       $("#filter").onclick = filters;
       $("#order").onchange = (e) => {
@@ -1626,14 +1640,26 @@
           ? '<div style="text-align:center;padding:56px"><h2>Записи не найдены</h2><button onclick="openDir(id)">Сбросить поиск и фильтры</button></div>'
           : "");
       vp.scrollTop = 0;
+      const area = vp.parentElement, table = vp.querySelector("table");
+      const pinned = table.querySelector("th.pin"), actions = table.querySelector("th.ops");
       vp.onscroll = () => {
-        vp.classList.toggle("left", vp.scrollLeft > 0);
-        vp.classList.toggle(
-          "right",
-          vp.scrollLeft + vp.clientWidth < vp.scrollWidth - 1,
-        );
+        area.classList.toggle("left", !!pinned && vp.scrollLeft > 0);
+        area.classList.toggle("right", !!actions && vp.scrollLeft > 0 &&
+          vp.scrollLeft + vp.clientWidth < vp.scrollWidth - 1);
       };
-      vp.onscroll();
+      function measureTable() {
+        area.style.setProperty("--visible-height", Math.min(vp.clientHeight, table.offsetHeight) + "px");
+        area.style.setProperty("--pinned-width", (pinned?.offsetWidth || 0) + "px");
+        area.style.setProperty("--actions-start", (vp.clientWidth - (actions?.offsetWidth || 0)) + "px");
+        vp.onscroll();
+      }
+      if (window.ResizeObserver) {
+        render.observer?.disconnect();
+        render.observer = new ResizeObserver(measureTable);
+        render.observer.observe(vp);
+        render.observer.observe(table);
+      }
+      measureTable();
       vp.onkeydown = (e) => {
         if (e.key === "Enter" && e.target.matches("tr,th[data-sort]"))
           e.target.click();
@@ -1665,7 +1691,14 @@
           sync();
         } else if (t.closest("[data-edit]")) edit(r);
         else if (t.closest("button")) removeRows([r]);
-        else drawer(r);
+        else {
+          if (e.detail > 0) {
+            tr.blur();
+            tr.classList.add("returned");
+            tr.addEventListener("pointermove", () => tr.classList.remove("returned"), {once:true});
+          }
+          drawer(r);
+        }
       };
       $("#pages").innerHTML =
         last === 1 && n <= 25
