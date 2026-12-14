@@ -649,8 +649,14 @@
       gap: 8px;
     }
     #search {
-      padding-left: 38px;
+      padding-inline: 38px 40px;
     }
+    #search::-webkit-search-cancel-button { -webkit-appearance: none; display:none; }
+    #clearSearch { position:absolute; top:0; right:0; background:transparent; }
+    #clearSearch:hover svg path { fill:var(--blue); }
+    #search:placeholder-shown + #clearSearch { display:none; }
+    .empty-results { text-align:center; padding:56px 0; }
+    .empty-results h2 { font:500 16px/24px Roboto, sans-serif; letter-spacing:.5px; }
     .search svg {
       top: 8px;
       left: 8px;
@@ -1477,7 +1483,8 @@
         icon("add") +
         'Добавить запись</button></section><section><div class="grow search">' +
         icon("search") +
-        '<input id="search" type="search" placeholder="Поиск по всем столбцам" aria-label="Поиск по всем столбцам"></div><button class="soft" id="filter">' +
+        '<input id="search" type="search" placeholder="Поиск по всем столбцам" aria-label="Поиск по всем столбцам"><button class="square" id="clearSearch" aria-label="Очистить поиск">' +
+        icon("close") + '</button></div><button class="soft" id="filter">' +
         icon("filter") +
         'Фильтры</button></section>' +
         (id === 1
@@ -1496,6 +1503,7 @@
           : "") +
         '<div class="chips"></div><div class="table-area"><div id="viewport"></div></div><footer id="pages"></footer>';
       $("#search").oninput = reset;
+      $("#clearSearch").onclick = () => clearQuery(false);
       $("#filter").onclick = filters;
       if (i === 1)
         $("#year").onchange = (e) => {
@@ -1534,6 +1542,16 @@
         !a.includes(b),
         !a || a === "—",
       ][o];
+    }
+    function clearQuery(clearFilters) {
+      if (clearFilters) {
+        rules = [];
+        logic = "all";
+      }
+      pop.hidden = true;
+      $("#search").value = "";
+      reset();
+      $("#search").focus();
     }
     function reset() {
       page = 1;
@@ -1677,12 +1695,12 @@
           [196, 410, 315, 435, 104],
           [260, 1096, 104],
           [244, 408, 453, 195, 104],
-          [300, 1160],
+          [300, 1056],
         ][id].slice(0, fields.length),
         w =
           widths.reduce((x, y) => x + y, 0) +
           (bulk ? 56 : 0) +
-          (id === 8 ? 0 : 104);
+          104;
       vp.innerHTML =
         '<table style="min-width:' +
         w +
@@ -1704,7 +1722,7 @@
               "</span></th>",
           )
           .join("") +
-        (id === 8 ? "" : '<th class="ops" style="width:104px"></th>') +
+        '<th class="ops" style="width:104px"></th>' +
         "</tr></thead><tbody>" +
         shown
           .map(
@@ -1727,9 +1745,7 @@
                     "</span></td>",
                 )
                 .join("") +
-              (id === 8
-                ? ""
-                : '<td class="ops"><button aria-label="Редактировать" data-edit>' +
+              ('<td class="ops"><button aria-label="Редактировать" data-edit>' +
                   icon("edit") +
                   '</button><button class="red" aria-label="Удалить">' +
                   icon("del") +
@@ -1739,7 +1755,7 @@
           .join("") +
         "</tbody></table>" +
         (!n
-          ? '<div style="text-align:center;padding:56px"><h2>Записи не найдены</h2><button onclick="openDir(id)">Сбросить поиск и фильтры</button></div>'
+          ? '<div class="empty-results"><h2>Записи не найдены</h2><button onclick="clearQuery(true)">Сбросить поиск и фильтры</button></div>'
           : "");
       vp.scrollTop = 0;
       const area = vp.parentElement, table = vp.querySelector("table");
@@ -1894,19 +1910,15 @@
         fields
           .map((f, i) => "<small>" + f + "</small><p>" + highlight(r[i], query) + "</p>")
           .join(""),
-        id === 8
-          ? ""
-          : '<button type="button" class="soft" id="de">' +
+        '<button type="button" class="soft" id="de">' +
               icon("edit") +
               'Редактировать</button><button type="button" class="red" id="dd">' +
               icon("del") +
               "Удалить</button>",
         true,
       );
-      if (id !== 8) {
-        $("#de").onclick = () => edit(r);
-        $("#dd").onclick = () => removeRows([r]);
-      }
+      $("#de").onclick = () => edit(r);
+      $("#dd").onclick = () => removeRows([r]);
     }
     function save(msg) {
       localStorage.setItem(key, JSON.stringify(db));
