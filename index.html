@@ -263,6 +263,13 @@
     }
     th[aria-sort="ascending"] { --up: var(--blue); }
     th[aria-sort="descending"] { --down: var(--blue); }
+    mark {
+      background: #ffefa3;
+      color: inherit;
+      border-radius: 2px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
     td span {
       display: -webkit-box;
       -webkit-line-clamp: 4;
@@ -1534,6 +1541,17 @@
       render();
     }
     let logic = "all";
+    function highlight(value, query) {
+      if (!query) return esc(value);
+      const source = value.toLowerCase();
+      let html = "", start = 0, index;
+      while ((index = source.indexOf(query, start)) !== -1) {
+        html += esc(value.slice(start, index)) + "<mark>" +
+          esc(value.slice(index, index + query.length)) + "</mark>";
+        start = index + query.length;
+      }
+      return html + esc(value.slice(start));
+    }
     function matching(conditions, mode) {
       const query = $("#search").value.trim().toLowerCase();
       return db.filter(r => r.some(v=>v.toLowerCase().includes(query)) &&
@@ -1611,6 +1629,7 @@
     }
     window.addEventListener("scroll", pinHeader, {passive:true});
     function render() {
+      const query = $("#search").value.trim().toLowerCase();
       all = matching(rules,logic)
         .sort((a, b) => dir * cmp(a[sort], b[sort]));
       let n = all.length,
@@ -1704,7 +1723,7 @@
                     '<td class="' +
                     (id === 1 && !k ? "pin" : "") +
                     '"><span>' +
-                    esc(v) +
+                    highlight(v, query) +
                     "</span></td>",
                 )
                 .join("") +
@@ -1869,10 +1888,11 @@
     const cancel =
       '<button class="soft" type="button" onclick="dlg.close()">Отмена</button>';
     function drawer(r) {
+      const query = $("#search").value.trim().toLowerCase();
       modal(
         "Выбранная запись",
         fields
-          .map((f, i) => "<small>" + f + "</small><p>" + esc(r[i]) + "</p>")
+          .map((f, i) => "<small>" + f + "</small><p>" + highlight(r[i], query) + "</p>")
           .join(""),
         id === 8
           ? ""
