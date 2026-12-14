@@ -276,7 +276,9 @@
     tbody tr {
       cursor: pointer;
     }
-    tbody tr:is(:hover:not(.returned), :focus-visible, :has(:focus-visible), .chosen) td {
+    tbody tr.returned :focus-visible { outline: none; }
+    tbody tr:not(.returned):is(:hover, :focus-visible, :has(:focus-visible)) td,
+    tbody tr.chosen td {
       background: #eaf5ff;
     }
     .ops,
@@ -323,7 +325,7 @@
       opacity: 0;
       background: transparent;
     }
-    tr:is(:hover:not(.returned), :focus-visible, :has(:focus-visible)) button {
+    tr:not(.returned):is(:hover, :focus-visible, :has(:focus-visible)) button {
       opacity: 1;
     }
     .ops button:hover {
@@ -1838,7 +1840,21 @@
         if (t.matches("input")) {
           t.checked ? selected.add(r) : selected.delete(r);
           sync();
-        } else if (t.closest("[data-edit]")) edit(r);
+        } else if (t.closest("[data-edit]")) {
+          const button = t.closest("[data-edit]");
+          if (e.detail > 0) button.blur();
+          tr.classList.add("returned");
+          const resume = () => {
+            tr.classList.remove("returned");
+            tr.removeEventListener("pointermove", resume);
+            tr.removeEventListener("keydown", resume);
+            tr.removeEventListener("focusout", resume);
+          };
+          tr.addEventListener("pointermove", resume);
+          tr.addEventListener("keydown", resume);
+          edit(r);
+          tr.addEventListener("focusout", resume);
+        }
         else if (t.closest("button")) removeRows([r]);
         else {
           if (e.detail > 0) {
