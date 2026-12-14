@@ -248,11 +248,13 @@
     }
     th[data-sort] { cursor: pointer; }
     th[data-sort]:is(:hover,:focus-visible) { background: #ebedf0; }
-    th[data-sort]:is(:hover,:focus-visible)::after {
+    th[data-sort] { padding-right: 22px; }
+    .sort-label { display: inline-block; position: relative; max-width: 100%; }
+    th[data-sort]:is(:hover,:focus-visible,[aria-sort="ascending"],[aria-sort="descending"]) .sort-label::after {
       content: "";
       position: absolute;
       top: calc(50% - 7px);
-      right: 4px;
+      left: calc(100% + 8px);
       width: 9px;
       height: 14px;
       background: linear-gradient(to bottom, var(--up,#727e8a) 50%, var(--down,#727e8a) 50%);
@@ -611,10 +613,6 @@
     }
     #filter {
       width: 137px;
-    }
-    #order {
-      margin-left: auto;
-      width: 222px;
     }
     main .search { flex: 0 1 425px; }
     select {
@@ -1424,7 +1422,7 @@
         icon("search") +
         '<input id="search" type="search" placeholder="Поиск по всем столбцам" aria-label="Поиск по всем столбцам"></div><button class="soft" id="filter">' +
         icon("filter") +
-        'Фильтры</button><select aria-label="Сортировка" id="order"><option>По возрастанию</option><option>По убыванию</option></select></section>' +
+        'Фильтры</button></section>' +
         (id === 1
           ? '<section>Год <select aria-label="Год" id="year">' +
             [2024, 2025, 2026, 2027]
@@ -1442,11 +1440,6 @@
         '<div class="chips"></div><div class="table-area"><div id="viewport"></div></div><footer id="pages"></footer>';
       $("#search").oninput = reset;
       $("#filter").onclick = filters;
-      $("#order").onchange = (e) => {
-        dir = e.target.selectedIndex ? -1 : 1;
-        page = 1;
-        render();
-      };
       if (i === 1)
         $("#year").onchange = (e) => {
           year = +e.target.value;
@@ -1621,9 +1614,9 @@
               (id === 1 && !j ? "pin" : "") +
               '" style="width:' +
               (j === 1 && id !== 1 ? "auto" : widths[j] + "px") +
-              '">' +
+              '"><span class="sort-label">' +
               f +
-              "</th>",
+              "</span></th>",
           )
           .join("") +
         (id === 8 ? "" : '<th class="ops" style="width:104px"></th>') +
@@ -1697,9 +1690,9 @@
           let j = +th.dataset.sort;
           dir = sort === j ? -dir : 1;
           sort = j;
-          $("#order").selectedIndex = dir === 1 ? 0 : 1;
           page = 1;
           render();
+          if (!e.detail) vp.querySelector('[data-sort="' + j + '"]').focus({preventScroll:true});
           return;
         }
         if (t.id === "checkall") {
