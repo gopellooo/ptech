@@ -417,15 +417,16 @@
       max-height: none;
       gap: 0;
     }
-    .drawer section,
-    .drawer footer {
-      padding: 24px 32px;
+    .drawer section {
+      padding: 20px 32px;
       border-bottom: 1px solid var(--line);
     }
-    .drawer footer {
-      border-top: 1px solid var(--line);
+    .drawer-actions {
+      display: flex;
+      gap: 16px;
+      padding: 24px 32px 0;
     }
-    .drawer footer button {
+    .drawer-actions button {
       flex: 1;
     }
     .drawer .body {
@@ -758,13 +759,6 @@
       width: 12px;
       height: 2px;
       margin: 7px 2px;
-    }
-    .drawer section {
-      padding: 20px 32px;
-    }
-    .drawer footer {
-      padding: 32px;
-      gap: 16px;
     }
     dialog::backdrop {
       background: rgba(25, 30, 36, 0.4);
@@ -1925,10 +1919,12 @@
         title +
         '</h2><button class="square" type="button" aria-label="Закрыть" onclick="dlg.close()">' +
         icon("close") +
-        '</button></section><div class="body">' +
+        '</button></section>' +
+        (side && buttons ? '<div class="drawer-actions">' + buttons + '</div>' : '') +
+        '<div class="body">' +
         content +
         "</div>" +
-        (buttons ? "<footer>" + buttons + "</footer>" : "") +
+        (!side && buttons ? "<footer>" + buttons + "</footer>" : "") +
         "</form>";
       dlg.showModal();
       dlg.onclick = (e) => {
