@@ -94,9 +94,6 @@
       font-weight: 400;
       padding: 0 12px;
     }
-    input::placeholder {
-      color: #8293a5;
-    }
     select {
       cursor: pointer;
       max-width: 100%;
@@ -392,7 +389,6 @@
       line-height:20px;
     }
     .fields label > span { overflow-wrap:anywhere; }
-    .fields select:has(option[value=""]:checked) { color:#727e8a; }
     .fields option { color:#191e24; }
     .fields textarea {
       width:100%;
@@ -653,8 +649,14 @@
       border-radius: 5px;
       padding: 0 8px;
     }
-    input::placeholder {
+    input::placeholder,
+    textarea::placeholder,
+    .fields select:has(option[value=""]:checked),
+    .fields select option[value=""] {
       color: #bec5cc;
+      font: 400 16px/24px Roboto, Arial, sans-serif;
+      letter-spacing: 0;
+      opacity: 1;
     }
     .soft {
       background: #c2e1ff;
