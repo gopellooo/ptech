@@ -431,12 +431,16 @@
       line-height: 24px;
       overflow-wrap: anywhere;
     }
-    .drawer small {
-      margin: 0 0 2px;
+    .drawer dl {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      align-items: center;
+      gap: 16px;
+      margin: 0;
+      font: 400 16px/24px Roboto, Arial, sans-serif;
     }
-    .drawer p {
-      margin-bottom: 16px;
-    }
+    .drawer dt { color: var(--muted); }
+    .drawer dd { margin: 0; color: #191e24; }
     #notify .square { background: transparent; }
     #notify .square:hover { background: rgb(0 90 0 / 6%); }
     #bulk,
@@ -1935,9 +1939,9 @@
       const query = $("#search").value.trim().toLowerCase();
       modal(
         "Выбранная запись",
-        fields
-          .map((f, i) => "<small>" + f + "</small><p>" + highlight(r[i], query) + "</p>")
-          .join(""),
+        "<dl>" + fields
+          .map((f, i) => "<dt>" + f + "</dt><dd>" + highlight(r[i], query) + "</dd>")
+          .join("") + "</dl>",
         '<button type="button" class="soft" id="de">' +
               icon("edit") +
               'Редактировать</button><button type="button" class="red" id="dd">' +
