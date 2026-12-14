@@ -329,7 +329,11 @@
     .ops button:hover {
       background: #d6eafe;
     }
+    td.ops:has(button:is(:hover, :focus-visible)) {
+      z-index: 6;
+    }
     .ops button:is(:hover, :focus-visible):after {
+      pointer-events: none;
       content: attr(aria-label);
       position: absolute;
       right: 4px;
@@ -404,7 +408,7 @@
       margin: 0 0 0 auto;
       height: 100vh;
       max-height: none;
-      width: 520px;
+      width: 600px;
       border-radius: 0;
       padding: 0;
     }
