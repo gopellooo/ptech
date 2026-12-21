@@ -263,6 +263,12 @@
     th[data-sort].population { padding-right:16px; }
     th[data-sort].population .sort-label::after { left:auto; right:calc(100% + 6px); }
     td.population { font-variant-numeric:tabular-nums; white-space:nowrap; }
+    /* Figma DS: P-Sm 14/20 Medium (header), P-S 14/20 Regular (body). */
+    .agency-table th, .agency-table td {
+      font: 400 14px/20px Roboto, Arial, sans-serif;
+      letter-spacing: 0;
+    }
+    .agency-table th { font-weight: 500; }
     /* Figma DS: Link / Small / Accent (2039:25076). */
     .agency-contract-link,
     .agency-contract-link:visited {
@@ -1386,7 +1392,7 @@
           (bulk ? 56 : 0) +
           104;
       vp.innerHTML =
-        '<table style="min-width:' +
+        '<table'+(id===9?' class="agency-table"':'')+' style="min-width:' +
         w +
         'px"><thead><tr>' +
         (bulk
