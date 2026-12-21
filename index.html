@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-  <meta charset="utf-8" /><meta
+  <meta charset="utf-8" /><link rel="icon" type="image/png" sizes="24x24" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAOdEVYdFNvZnR3YXJlAEZpZ21hnrGWYwAAAhNJREFUeAG1lj9IG3EUx7+XGkEjXKQ1YCkmmVrov5BCodBiEhyKkP4ZujiUDIWOXUrHeuoWBx1cBAddXBzERXBQDx0UHYx/wUHuzj+DyeAdeCcaMf5+P6PE434hmvOzvMDv5b173/d+704wTbOg5Sz8HlrB2q4B4ySPaklGnyLd8QotT+ogbKm5wof/siuBSxHra7DYncAjLdAure8ZcJvT/AVRRIeAH6MFPBC0ippyDv76WqTiYWK9jue6lcf40gG03LHjuWGd8yt4G2qE3JmA31eLcujmGeLSDDLakeM5N0Em/RkiCR4jf+Y9YajJB1lqg5I9Rrxr2tHHAw60gmFZ4QanqDmT+Owg9jLA9XFM8Kf9ObOp1jDrQzU4JhCK1iBNFIs9oHKoA0koA18QbGpAVQn6J7eZHV/ev5EoFQsjGGhAKOBjv6tK4CTRVT+sou4KKsXxHtgl0q0zFvhbeo6Mrbds4ytKQCXqS0VvJLLfCTVr4nvvPHf2S6lIoom/H29dONqHWSmBe1dglyjybwqRcCObJApdEfLGIe6dwC4RRd6sLKAd7k2Wt7JMonIzTyuiPhlN5/pwd1Ek5Cc6t3E36TVUrpg0jVX1jsvu+gm/vn/GXRd0fEdmFWZ5COLPsYLbr8tSPG9aRDwUyWgzPIO/IhDrvHAbGjPd8RqeINF5obsVyXfNcAMa+NOLx1jsibPPlku0RNY52CyOIAAAAABJRU5ErkJggg==" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><title>НСИ · Ptech</title
@@ -258,6 +258,10 @@
       background: linear-gradient(to bottom, var(--up,#727e8a) 50%, var(--down,#727e8a) 50%);
       clip-path: polygon(50% 0,100% 34%,0 34%,50% 0,50% 66%,100% 66%,50% 100%,0 66%,50% 66%);
     }
+    th.population, td.population { text-align:right; }
+    th[data-sort].population { padding-right:16px; }
+    th[data-sort].population .sort-label::after { left:auto; right:calc(100% + 6px); }
+    td.population { font-variant-numeric:tabular-nums; white-space:nowrap; }
     th[aria-sort="ascending"] { --up: var(--blue); }
     th[aria-sort="descending"] { --down: var(--blue); }
     mark {
@@ -1134,9 +1138,25 @@
         const x=parseDay(a), y=parseDay(b);
         return x && y ? x-y : a.localeCompare(b, "ru", { numeric: true, sensitivity: "base" });
       };
+    const populationColumn=k=>id===1&&cols[k]===14;
+    function populationDigits(value){
+      return /^\d+(?:[\s,]\d{3})*$/.test(value) ? value.replace(/[\s,]/g,"") : value;
+    }
+    function populationText(value,query){
+      const digits=populationDigits(value);
+      if(!/^\d+$/.test(digits))return highlight(value,query);
+      const formatted=digits.replace(/\B(?=(\d{3})+(?!\d))/g,"\u00a0");
+      if(!query)return esc(formatted);
+      const needle=populationDigits(query), start=digits.indexOf(needle);
+      if(start<0||!/^\d+$/.test(needle))return highlight(formatted,query);
+      const positions=Array.from(formatted.matchAll(/\d/g),m=>m.index);
+      const l=positions[start],r=positions[start+needle.length-1]+1;
+      return esc(formatted.slice(0,l))+"<mark>"+esc(formatted.slice(l,r))+"</mark>"+esc(formatted.slice(r));
+    }
     function match(r, [k, o, t]) {
       let a = r[k].toLowerCase(),
         b = t.toLowerCase();
+      if(populationColumn(k)){a=populationDigits(a);b=populationDigits(b)}
       return [
         a.includes(b),
         a === b,
@@ -1177,7 +1197,7 @@
     }
     function matching(conditions, mode) {
       const query = $("#search").value.trim().toLowerCase();
-      return db.filter(r => r.slice(0,cols.length).some(v=>v.toLowerCase().includes(query)) &&
+      return db.filter(r => r.slice(0,cols.length).some((v,k)=>populationColumn(k)?populationDigits(v).includes(populationDigits(query)):v.toLowerCase().includes(query)) &&
         (!conditions.length || (mode === "any" ? conditions.some(f=>match(r,f)) : conditions.every(f=>match(r,f)))));
     }
     function positionFilterPanel(){
@@ -1325,7 +1345,7 @@
               '<th tabindex="0" data-sort="' +
               j +
               '" aria-sort="' + (j === sort ? (dir === 1 ? "ascending" : "descending") : "none") + '" class="' +
-              (fields.length>5 && !j ? "pin" : "") +
+              (populationColumn(j) ? "population" : fields.length>5 && !j ? "pin" : "") +
               '" style="width:' +
               (j === (fields.length===1?0:1) ? "auto" : widths[j] + "px") +
               '"><span class="sort-label">' +
@@ -1350,9 +1370,9 @@
                 .map(
                   (v, k) =>
                     '<td class="' +
-                    (fields.length>5 && !k ? "pin" : "") +
+                    (populationColumn(k) ? "population" : fields.length>5 && !k ? "pin" : "") +
                     '"><span>' +
-                    highlight(v, query) +
+                    (populationColumn(k) ? populationText(v,query) : highlight(v,query)) +
                     "</span></td>",
                 )
                 .join("") +
