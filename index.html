@@ -275,8 +275,7 @@
       color: #0055a6;
       font: 400 14px/20px Roboto, Arial, sans-serif;
       letter-spacing: 0;
-      text-decoration: underline;
-      text-decoration-thickness: 1px;
+      text-decoration: none;
     }
     .agency-contract-link:hover { color: #00498f; }
     .agency-contract-link:focus-visible {
@@ -1391,6 +1390,7 @@
           widths.reduce((x, y) => x + y, 0) +
           (bulk ? 56 : 0) +
           104;
+      const contractRows=id===9?records(8):[];
       vp.innerHTML =
         '<table'+(id===9?' class="agency-table"':'')+' style="min-width:' +
         w +
@@ -1428,7 +1428,9 @@
               r.slice(0,cols.length)
                 .map(
                   (v, k) =>
-                    cols[k]===68?'<td><a class="agency-contract-link" href="#agency-details" aria-haspopup="dialog" aria-controls="agency-details" data-contracts>Показать</a></td>':'<td class="' +
+                    cols[k]===68?(agencyContractRows(r.source,contractRows).length
+                      ?'<td><a class="agency-contract-link" href="#agency-details" aria-haspopup="dialog" aria-controls="agency-details" data-contracts>Показать</a></td>'
+                      :'<td><span>'+highlight("—",query)+'</span></td>'):'<td class="' +
                     (populationColumn(k) ? "population" : fields.length>5 && !k ? "pin" : "") +
                     '"><span>' +
                     (populationColumn(k) ? populationText(v,query) : highlight(v,query)) +
@@ -1666,9 +1668,12 @@
     }
     const cancel =
       '<button class="soft" type="button" onclick="dlg.close()">Отмена</button>';
+    function agencyContractRows(source,contracts=records(8)){
+      return contracts.filter(a=>matchesAgency(a,source[53],source[66]||office));
+    }
     function agencyContracts(source){
       const columns=spec[8].keys.filter(k=>!hidden.includes(k));
-      const rows=records(8).filter(a=>matchesAgency(a,source[53],source[66]||office))
+      const rows=agencyContractRows(source)
         .map(derive).sort((a,b)=>cmp(a[75],b[75]));
       const title='<div class="drawer-contracts"><h3 id="agencyContractsTitle">Договоры</h3>';
       if(!rows.length)return title+'<p class="muted drawer-contracts-empty">У агентства пока нет договоров</p></div>';
