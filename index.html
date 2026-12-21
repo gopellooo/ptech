@@ -382,6 +382,8 @@
     }
     .fields select, .fields input { min-width:0; width:100%; }
     dialog:has(.fields) form { gap:16px; max-height:min(840px, 92vh - 60px); }
+    /* Keep the header gap at 16px and the gap above the footer at 24px. */
+    dialog:has(.fields) form > footer { margin-block-start:8px; }
     dialog:has(.fields) .body { padding:0; }
     dialog:has(.fields) .body :focus { outline-offset:-2px; }
     .fields {
