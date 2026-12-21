@@ -794,7 +794,13 @@
     .drawer::backdrop {
       background: rgba(25, 30, 36, 0.18);
     }
-  th { padding-bottom: 7px; } </style>
+  th { padding-bottom: 7px; }
+  select {appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='m4 8 6 5 6-5' fill='none' stroke='%23727e8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:36px}
+  .calendar select {background-image:none}
+  .ds-list {position:fixed;inset:auto;margin:0;padding:4px;overflow:auto;background:white;border:1px solid #e1e5e8;border-radius:6px;box-shadow:0 4px 16px #191e2426;max-width:calc(100vw - 16px)}
+  .ds-list button[role=option] {display:flex;align-items:center;justify-content:flex-start;width:100%;height:auto;min-height:40px;padding:8px 12px;border:0;border-radius:4px;text-align:left;color:#191e24;background:white;font:400 16px/24px Roboto,Arial,sans-serif;letter-spacing:0}
+  .ds-list button[role=option]:is(:hover,:focus-visible,[aria-selected=true]) {background:#eaf5ff}
+  </style>
   <header>
     <a id="brand" class="flex" href="#" aria-label="На главную — Нормативно-справочная информация"></a><button id="menu">Справочники</button>
     <div class="grow"></div>
@@ -1631,12 +1637,12 @@
         let type=k===44?'email':k===55?'tel':'text';
         let val=value;
         const num=[14,19,32].includes(k)?' inputmode="numeric" pattern="[0-9]+"':'';
-        return html+'<input '+attr+'type="'+type+'" '+num+' value="'+esc(val)+'" placeholder="'+(locked?'—':'Введите значение')+'"'+(k===27?' list="directions"':'')+'></label>';
+        return html+'<input '+attr+'type="'+type+'" '+num+' value="'+esc(val)+'" placeholder="'+(locked?'—':'Введите значение')+'"'+(k===27?' data-suggestions role="combobox" aria-expanded="false" autocomplete="off"':'')+'></label>';
       }
       let extra=id===3?control("office","УФПС",records(0).map(x=>x[2])):id===8?control("agency","Подписное агентство",records(0).flatMap(u=>records(9,u[2]).map(x=>x[53]))):"";
       let form=modal(r?"Редактировать запись":"Добавить запись",'<div class="fields">'+extra+
         keys.filter(k=>k!==68).map(k=>control(k)).join("")+'</div><p class="red" role="alert"></p>'+
-        (id===5?'<datalist id="directions">'+selectOptions(records(5).map(x=>x[27]))+'</datalist>':''),cancel+'<button class="primary">Сохранить</button>');
+        '',cancel+'<button class="primary">Сохранить</button>');
       const input=k=>form.querySelector('[data-field="'+k+'"]');
       for(const k of [19,50])if(input(k))bindField(input(k),k);
       form.onchange=e=>{
@@ -1694,6 +1700,52 @@
         "Справка",
         "<p>Выберите справочник. Поиск проверяет все столбцы, в фильтрах можно выбрать совпадение всех условий или любого из них.</p><br><p>Нажмите на строку или выберите её клавишей Tab и нажмите Enter. В подробной карточке можно посмотреть все поля. Esc закрывает карточку.</p><br><p>В «Трактовках» отметьте несколько строк для удаления. Флажок в шапке выбирает текущую страницу.</p><br><p>Это демонстрационный проект. Изменения хранятся только в этом браузере. Не вводите реальные персональные данные.</p>",
       );
+    // Keep select values and validation in sync with the custom listbox.
+    const listbox=document.createElement("div");
+    listbox.className="ds-list";listbox.setAttribute("popover","manual");listbox.setAttribute("role","listbox");
+    document.body.append(listbox);
+    let activeSelect=null, prefix="",lastKey=0;
+    function dismissList(){
+      if(!activeSelect)return;
+      activeSelect.setAttribute("aria-expanded","false");
+      listbox.hidePopover();activeSelect=null;
+    }
+    function openList(select){
+      dismissList();activeSelect=select;prefix="";
+      const owner=select.closest(".calendar,dialog,#filters")||document.body;
+      owner.append(listbox);listbox.replaceChildren();
+      const editable=select.hasAttribute("data-suggestions");
+      const choices=editable?records(5).map(row=>({text:row[27]})):Array.from(select.options);
+      choices.forEach((option,index)=>{
+        const item=document.createElement("button");item.type="button";item.setAttribute("role","option");
+        item.textContent=option.text;item.disabled=option.disabled;
+        item.setAttribute("aria-selected",String(editable?option.text===select.value:index===select.selectedIndex));
+        item.onclick=e=>{e.stopPropagation();dismissList();select.focus({preventScroll:true});
+          if(editable||index!==select.selectedIndex){if(editable)select.value=option.text;else select.selectedIndex=index;for(const type of ["input","change"])select.dispatchEvent(new Event(type,{bubbles:true}))}
+        };listbox.append(item);
+      });
+      select.setAttribute("aria-expanded","true");listbox.showPopover();
+      const rect=select.getBoundingClientRect();listbox.style.minWidth=Math.min(innerWidth-16,Math.max(96,rect.width))+"px";
+      const below=innerHeight-rect.bottom-8,above=rect.top-8,down=below>=Math.min(320,listbox.scrollHeight)||below>=above;
+      listbox.style.maxHeight=Math.min(320,Math.max(80,down?below:above))+"px";
+      listbox.style.left=Math.max(8,Math.min(rect.left,innerWidth-listbox.offsetWidth-8))+"px";
+      listbox.style.top=(down?rect.bottom+4:rect.top-listbox.offsetHeight-4)+"px";
+      const current=listbox.children[select.selectedIndex];current?.focus({preventScroll:true});current?.scrollIntoView({block:"nearest"});
+    }
+    document.addEventListener("mousedown",e=>{
+      if(e.button!==0)return;
+      if(e.target.matches("select:not(:disabled),[data-suggestions]")){e.preventDefault();e.target.focus();activeSelect===e.target?dismissList():openList(e.target)}
+      else if(!listbox.contains(e.target))dismissList();
+    },true);
+    document.addEventListener("keydown",e=>{
+      if(listbox.contains(e.target)&&activeSelect){
+        if(e.key==="Tab"||e.key==="Escape"){const s=activeSelect;dismissList();s.focus();if(e.key==="Escape"){e.preventDefault();e.stopPropagation()}return}
+        let items=Array.from(listbox.children).filter(b=>!b.disabled),i=items.indexOf(e.target);
+        if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){e.preventDefault();e.stopPropagation();items[e.key==="Home"?0:e.key==="End"?items.length-1:(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length]?.focus()}
+        else if(e.key.length===1&&e.key!==" "){prefix=(Date.now()-lastKey<600?prefix:"")+e.key.toLowerCase();lastKey=Date.now();items.find(b=>b.textContent.toLowerCase().startsWith(prefix))?.focus()}
+      }else if((e.target.matches("select")&&["ArrowDown","ArrowUp","Enter"," ","F4"].includes(e.key))||(e.target.matches("[data-suggestions]")&&e.key==="ArrowDown")){e.preventDefault();e.stopPropagation();openList(e.target);if(e.target.matches("[data-suggestions]"))listbox.firstElementChild?.focus()}
+    },true);
+    window.addEventListener("resize",dismissList);
     home();
   </script>
 </html>
