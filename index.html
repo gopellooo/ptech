@@ -917,7 +917,7 @@
         if(k in a)a[v]=regionName(a[k],k===36?4:3);
       if(21 in a)a[22]=records(6,a.office||office,false).find(x=>x[32]===a[21])?.[31]||"—";
       if(34 in a)a[35]=records(6).find(x=>x[32]===a[34])?.[31]||"—";
-      if(47 in a && 48 in a)a[75]=a[47]+" - "+(a[48]==="2"?"II":"I")+" полугодие";
+      if(47 in a && 48 in a)a[75]=subscriptionPeriod(a[47],a[48]);
       if(70 in a){
         const branch=records(3).find(r=>r[19]===a[70]);
         a[71]=branch?.[20]||"—";
@@ -938,6 +938,7 @@
       return out?'<section style="gap:24px;flex-wrap:wrap">'+out+'</section>':"";
     }
     const years=()=>[2024,2025,2026,2027,2028].map(String);
+    const subscriptionPeriod=(year,half)=>year+" - "+(half==="2"?"II":"I")+" полугодие";
     const $ = (s) => document.querySelector(s),
       main = $("main"),
       dlg = $("dialog"),
@@ -1667,6 +1668,7 @@
         case 46:return ["XML","CSV","TXT"];
         case 47:return years();
         case 48:return ["1","2"];
+        case 75:return years().flatMap(year=>["1","2"].map(half=>subscriptionPeriod(year,half)));
         case 51:return ["Агентский","Поставки"];
         case 52:return ["Все","Физическое лицо","Юридическое лицо"];
         case 54:return col(9,53).filter(x=>x!==a[53]);
@@ -1811,7 +1813,7 @@
       if(id===3)a.office ||= "75";
       if(id===8){a.agency=agencyScope;a.agencyOffice=agencyOffice;}
       function control(k,label=labels[k],items=choicesFor(k,a)){
-        const value=a[k]==="—"?"":a[k]||"",locked=ro.includes(k),required=k!=="agency"&&!opts.includes(k)&&!locked;
+        const value=a[k]==="—"?"":a[k]||"",locked=k!==75&&ro.includes(k),required=k!=="agency"&&!opts.includes(k)&&!locked;
         let attr=' data-field="'+k+'" '+(required?'required ':'')+(locked?'readonly ':'');
         let html='<label><span>'+esc(label)+(required?' <span class="required">*</span>':'')+'</span>';
         if(items){
@@ -1826,7 +1828,7 @@
       }
       let extra=id===3?control("office","УФПС",records(0).map(x=>x[2])):"";
       let form=modal(r?"Редактировать запись":"Добавить запись",'<div class="fields">'+extra+
-        (id===8?[47,48,49,50,51,52]:keys.filter(k=>k!==68)).map(k=>control(k)).join("")+'</div><p class="form-error" role="alert"></p>'+
+        (id===8?[75,49,50,51,52]:keys.filter(k=>k!==68)).map(k=>control(k)).join("")+'</div><p class="form-error" role="alert"></p>'+
         '',cancel+'<button class="primary">Сохранить</button>');
       const input=k=>form.querySelector('[data-field="'+k+'"]');
       for(const k of [19,50,74])if(input(k))bindField(input(k),k);
@@ -1860,8 +1862,13 @@
           if(el.required&&!v){fieldError(el,"Заполните это поле");el.focus();return}
           a[el.dataset.field]=v||"—";
         }
+        if(id===8){
+          const period=/^(\d{4}) - (I|II) полугодие$/.exec(a[75]);
+          if(!period)return recordError("Выберите подписной период",[75]);
+          a[47]=period[1];a[48]=period[2]==="II"?"2":"1";
+        }
         let unique=id===8?[47,48,49]:id===10?[70,74]:[id===6?32:keys[0]];
-        if(!(id===9&&a[66]!==office)&&db.some(x=>x!==r&&unique.every(k=>x.source[k]===a[k])))return recordError("Такая запись уже существует",unique);
+        if(!(id===9&&a[66]!==office)&&db.some(x=>x!==r&&unique.every(k=>x.source[k]===a[k])))return recordError("Такая запись уже существует",id===8?[49]:unique);
         if(id===9&&a[66]!==office){
           let dest=records(9,a[66]);
           if(dest.some(x=>x[53]===a[53]))return recordError("В выбранном УФПС уже есть такое агентство",[53,66]);
