@@ -398,6 +398,29 @@
     .fields input[readonly] {background:#f4f5f6;color:var(--muted)}
     .required {color:#c80000}
     .fields option { color:#191e24; }
+    .date-field {position:relative;display:block;min-width:0}
+    .date-field input {width:100%;padding-right:40px}
+    .date-field svg {position:absolute;right:8px;top:8px;width:24px;height:24px;pointer-events:none}
+    .calendar {
+      position:fixed;inset:auto;margin:0;padding:24px;width:328px;max-height:calc(100vh - 16px);
+      border:0;border-radius:6px;background:white;color:#191e24;font:400 16px/24px Roboto,Arial,sans-serif;
+      box-shadow:0 2px 14px #20262c24,0 1px 3px #20262c29;z-index:20;
+    }
+    .calendar .months {display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .calendar .days {display:grid;grid-template-columns:repeat(7,40px);row-gap:0}
+    .calendar .days span {display:grid;place-items:center;height:40px;color:#727e8a;margin-bottom:8px}
+    .calendar button,.calendar select {
+      font:inherit;letter-spacing:0;color:inherit;background:transparent;
+      width:40px;height:40px;min-width:0;padding:0;border:0;justify-content:center;
+    }
+    .calendar .months label {display:flex;align-items:center;position:relative;flex:none!important;color:inherit!important}
+    .calendar .months select {width:auto;padding:0 22px 0 4px;appearance:none;cursor:pointer}
+    .calendar .months label svg {position:absolute;right:2px;pointer-events:none;width:18px;height:18px}
+    .calendar .months button svg {width:24px;height:24px}
+    .calendar button.outside {color:#bec5cc}
+    .calendar button:hover,.calendar select:hover {background:#eaf5ff}
+    .calendar button[aria-current="date"] {box-shadow:inset 0 0 0 1px #0055a6}
+    .calendar button[aria-pressed=true] {color:white;background:#0055a6}
     .fields textarea {
       width:100%;
       resize:vertical;
@@ -499,7 +522,8 @@
     #filters footer { gap:12px; }
     #more { margin-right:auto; }
     #more svg path { fill: currentColor; }
-    #conditions .flex:only-child button { display:none; }
+    #conditions .flex:only-child > button { display:none; }
+    #filters .calendar .months label {display:flex;flex:none}
     #filters label {
       flex: 1;
       min-width: 0;
@@ -948,8 +972,8 @@
         e.preventDefault();
         choices.children[
           ([...choices.children].indexOf(document.activeElement) +
-            (e.key === "ArrowDown" ? 1 : 8)) %
-            9
+            (e.key === "ArrowDown" ? 1 : choices.children.length - 1)) %
+            choices.children.length
         ].focus();
       }
     });
@@ -1038,8 +1062,10 @@
         "Не содержит",
         "Не заполнено",
       ],
-      cmp = (a, b) =>
-        a.localeCompare(b, "ru", { numeric: true, sensitivity: "base" });
+      cmp = (a, b) => {
+        const x=parseDay(a), y=parseDay(b);
+        return x && y ? x-y : a.localeCompare(b, "ru", { numeric: true, sensitivity: "base" });
+      };
     function match(r, [k, o, t]) {
       let a = r[k].toLowerCase(),
         b = t.toLowerCase();
@@ -1124,7 +1150,14 @@
           '"></label><button aria-label="Убрать условие" type="button" class="square">' +
           icon("close") +
           "</button>";
-        let [, sel, inp, btn] = d.querySelectorAll("select,input,button");
+        let [column, sel, inp, btn] = d.querySelectorAll("select,input,button");
+        let release;
+        function configure(){
+          release?.();
+          release=bindField(inp,cols[+column.value]);
+        }
+        column.onchange=()=>{inp.value="";configure()};
+        configure();
         sel.onchange = () => (inp.disabled = sel.value === "7");
         sel.onchange();
         btn.onclick = (event) => { event.stopPropagation(); d.remove(); preview(); };
@@ -1462,6 +1495,124 @@
         case 65:return col(7,45);
       }
     }
+    const padDate=n=>String(n).padStart(2,"0");
+    const formatDay=d=>[padDate(d.getDate()),padDate(d.getMonth()+1),d.getFullYear()].join(".");
+    function parseDay(value){
+      if(!/^\d{2}\.\d{2}\.\d{4}$/.test(value))return null;
+      const [d,m,y]=value.split(".").map(Number), date=new Date(y,m-1,d);
+      return formatDay(date)===value?date:null;
+    }
+    const calendarIcons=["<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M17 2C17.5523 2 18 2.44772 18 3V4.12598C19.7252 4.57002 21 6.13616 21 8V18L20.9951 18.2061C20.9791 18.5211 20.9266 18.8265 20.8418 19.1182C20.8339 19.1452 20.8238 19.1715 20.8154 19.1982C20.766 19.3559 20.7084 19.5096 20.6406 19.6582C20.631 19.6793 20.6203 19.6998 20.6104 19.7207C20.5916 19.76 20.5728 19.7993 20.5527 19.8379C20.5407 19.8612 20.5281 19.8842 20.5156 19.9072C20.5007 19.9346 20.4862 19.9622 20.4707 19.9893C20.4584 20.0107 20.4453 20.0316 20.4326 20.0527C20.3804 20.1399 20.3251 20.2249 20.2666 20.3076C20.247 20.3354 20.2264 20.3624 20.2061 20.3896C20.1944 20.4053 20.1828 20.421 20.1709 20.4365C20.1491 20.4648 20.127 20.4928 20.1045 20.5205C20.0807 20.5498 20.0568 20.5789 20.0322 20.6074C20.0226 20.6186 20.0127 20.6295 20.0029 20.6406C19.9763 20.6709 19.9494 20.701 19.9219 20.7305C19.8572 20.7996 19.7901 20.8662 19.7207 20.9307C19.7001 20.9498 19.6792 20.9686 19.6582 20.9873C19.6408 21.0028 19.6231 21.018 19.6055 21.0332C19.5736 21.0606 19.5415 21.0878 19.5088 21.1143C19.4917 21.1281 19.4744 21.1417 19.457 21.1553C19.4281 21.1779 19.3987 21.1999 19.3691 21.2217C19.351 21.2351 19.3329 21.2486 19.3145 21.2617C19.2801 21.2861 19.2451 21.3097 19.21 21.333C19.1947 21.3432 19.1795 21.3533 19.1641 21.3633C19.1305 21.3849 19.0967 21.4061 19.0625 21.4268C19.0405 21.44 19.0184 21.453 18.9961 21.4658C18.9613 21.4859 18.9261 21.5053 18.8906 21.5244C18.876 21.5323 18.8614 21.5402 18.8467 21.5479C18.8143 21.5647 18.7819 21.5816 18.749 21.5977C18.7183 21.6126 18.6874 21.6274 18.6562 21.6416C18.5079 21.7092 18.3546 21.7671 18.1973 21.8164C18.1804 21.8217 18.1635 21.827 18.1465 21.832C18.1147 21.8415 18.0829 21.8507 18.0508 21.8594C18.0219 21.8672 17.993 21.8756 17.9639 21.8828C17.917 21.8944 17.8698 21.9051 17.8223 21.915C17.8096 21.9177 17.7969 21.9203 17.7842 21.9229C17.6963 21.9403 17.6074 21.9542 17.5176 21.9658C17.4149 21.9791 17.3111 21.9898 17.2061 21.9951L17 22H7L6.79395 21.9951C6.6886 21.9898 6.58448 21.9792 6.48145 21.9658C6.39163 21.9542 6.30269 21.9403 6.21484 21.9229C6.20212 21.9203 6.18944 21.9177 6.17676 21.915C6.12925 21.9051 6.08203 21.8944 6.03516 21.8828C6.00598 21.8756 5.97716 21.8672 5.94824 21.8594C5.91617 21.8507 5.88429 21.8415 5.85254 21.832C5.83555 21.827 5.81865 21.8217 5.80176 21.8164C5.64444 21.7671 5.49106 21.7092 5.34277 21.6416C5.31187 21.6275 5.28145 21.6125 5.25098 21.5977C5.21782 21.5815 5.18497 21.5649 5.15234 21.5479C5.13762 21.5402 5.12302 21.5323 5.1084 21.5244C5.07294 21.5053 5.03774 21.4859 5.00293 21.4658C4.98068 21.453 4.9585 21.44 4.93652 21.4268C4.90231 21.4061 4.86849 21.3849 4.83496 21.3633C4.81955 21.3533 4.80432 21.3432 4.78906 21.333C4.75392 21.3096 4.71892 21.2861 4.68457 21.2617C4.66615 21.2486 4.64807 21.2351 4.62988 21.2217C4.60031 21.1999 4.57094 21.1779 4.54199 21.1553C4.52463 21.1417 4.50736 21.1281 4.49023 21.1143C4.45749 21.0878 4.42544 21.0606 4.39355 21.0332C4.37588 21.018 4.35822 21.0028 4.34082 20.9873C4.31982 20.9686 4.29892 20.9498 4.27832 20.9307C4.20899 20.8662 4.14176 20.7996 4.07715 20.7305C4.04961 20.701 4.02274 20.6709 3.99609 20.6406C3.99061 20.6344 3.98494 20.6283 3.97949 20.6221L3.92871 20.5635C3.91698 20.5494 3.90607 20.5347 3.89453 20.5205C3.87203 20.4928 3.84989 20.4648 3.82812 20.4365C3.81621 20.421 3.80466 20.4053 3.79297 20.3896C3.77265 20.3624 3.75206 20.3354 3.73242 20.3076C3.67392 20.2249 3.61862 20.1399 3.56641 20.0527C3.55382 20.0317 3.54151 20.0105 3.5293 19.9893C3.5137 19.9621 3.49837 19.9348 3.4834 19.9072C3.47089 19.8842 3.45836 19.8612 3.44629 19.8379C3.42628 19.7993 3.40745 19.76 3.38867 19.7207C3.37877 19.6999 3.36893 19.6792 3.35938 19.6582C3.29155 19.5096 3.23307 19.356 3.18359 19.1982C3.17522 19.1716 3.16603 19.1451 3.1582 19.1182C3.07344 18.8265 3.02087 18.5211 3.00488 18.2061L3 18V8C3 6.13616 4.27477 4.57002 6 4.12598V3C6 2.44772 6.44772 2 7 2C7.55228 2 8 2.44772 8 3V4H16V3C16 2.44772 16.4477 2 17 2ZM7 8C5.89543 8 5 8.89543 5 10V18C5 19.1046 5.89543 20 7 20H17C18.1046 20 19 19.1046 19 18V10C19 8.89543 18.1046 8 17 8H7Z\" fill=\"#727E8A\"/>\n</svg>\n","<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M14.7689 6.64102C15.1223 6.21691 15.0648 5.58548 14.641 5.23184C14.2167 4.8783 13.5854 4.93558 13.2318 5.35977L8.23181 11.3598C7.9228 11.7306 7.92278 12.2702 8.23181 12.641L13.2318 18.641C13.5855 19.0649 14.2169 19.1224 14.641 18.769C15.065 18.4155 15.1221 17.784 14.7689 17.3598L10.3031 12.0004L14.7689 6.64102Z\" fill=\"#727E8A\"/>\n</svg>\n","<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M9.73108 6.64096C9.37765 6.21685 9.43518 5.58542 9.85901 5.23178C10.2833 4.87824 10.9146 4.93552 11.2682 5.35971L16.2682 11.3597C16.5772 11.7306 16.5772 12.2701 16.2682 12.641L11.2682 18.641C10.9145 19.0648 10.2831 19.1223 9.85901 18.7689C9.43498 18.4154 9.37791 17.7839 9.73108 17.3597L14.1969 12.0003L9.73108 6.64096Z\" fill=\"#727E8A\"/>\n</svg>\n","<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M11.8448 8.25C12.1787 8.25027 12.3457 8.65447 12.1095 8.89062L9.5304 11.4697C9.23756 11.7624 8.76271 11.7624 8.46985 11.4697L5.88977 8.89062C5.6538 8.65443 5.82155 8.25022 6.1554 8.25H11.8448Z\" fill=\"#191E24\"/>\n</svg>\n"];
+    function bindCalendar(el){
+      const wrap=document.createElement("span"),panel=document.createElement("div");
+      wrap.className="date-field";
+      el.replaceWith(wrap);
+      wrap.append(el);
+      wrap.insertAdjacentHTML("beforeend",calendarIcons[0]);
+      el.placeholder="дд.мм.гггг";
+      el.inputMode="numeric";
+      el.maxLength=10;
+      el.setAttribute("aria-haspopup","dialog");
+      el.setAttribute("aria-expanded","false");
+      panel.className="calendar";
+      panel.setAttribute("role","dialog");
+      panel.setAttribute("aria-label","Выбор даты");
+      panel.setAttribute("popover","auto");
+      (el.closest(".flex")||el.closest("form")).append(panel);
+      let view;
+      const months="Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь".split(" ");
+      function renderDays(){
+        const y=view.getFullYear(),m=view.getMonth(),offset=(view.getDay()+6)%7;
+        const selected=parseDay(el.value),today=formatDay(new Date());
+        const opts=(arr,v)=>arr.map((x,j)=>'<option value="'+j+'" '+(x===v?'selected':'')+'>'+x+'</option>').join("");
+        const start=Math.min(y,1900),end=Math.max(y,new Date().getFullYear()+50);
+        panel.innerHTML='<div class="months"><button type="button" aria-label="Предыдущий месяц">'+calendarIcons[1]+'</button>'+
+          '<label><select aria-label="Месяц">'+opts(months,months[m])+'</select>'+calendarIcons[3]+'</label>'+
+          '<label><select aria-label="Год">'+opts(Array.from({length:end-start+1},(_,j)=>start+j),y)+'</select>'+calendarIcons[3]+'</label>'+
+          '<button type="button" aria-label="Следующий месяц">'+calendarIcons[2]+'</button></div><div class="days">'+
+          "пн вт ср чт пт сб вс".split(" ").map(v=>"<span>"+v+"</span>").join("")+
+          Array.from({length:42},(_,j)=>{
+            const d=new Date(y,m,1-offset+j),v=formatDay(d);
+            return '<button type="button" class="'+(d.getMonth()===m?'':'outside')+'" aria-label="'+v+'" aria-pressed="'+(selected?.getTime()===d.getTime())+'" '+(v===today?'aria-current="date"':'')+'>'+d.getDate()+'</button>';
+          }).join("")+'</div>';
+        const [prev,next]=panel.querySelectorAll(".months button"),[month,year]=panel.querySelectorAll("select");
+        function go(y,m,which){
+          view=new Date(y,m,1);renderDays();
+          panel.querySelectorAll(".months button,.months select")[which].focus({preventScroll:true});
+        }
+        prev.onclick=()=>go(y,m-1,0);next.onclick=()=>go(y,m+1,3);
+        month.onchange=()=>go(y,+month.value,1);year.onchange=()=>go(start+ +year.value,m,2);
+      }
+      function close(){if(panel.hidePopover && panel.matches(":popover-open"))panel.hidePopover();el.setAttribute("aria-expanded","false")}
+      function open(){
+        if(el.disabled)return;
+        const d=parseDay(el.value)||new Date();
+        view=new Date(d.getFullYear(),d.getMonth(),1);
+        renderDays();panel.style.maxHeight="";panel.style.paddingBlock="";
+        panel.showPopover();el.setAttribute("aria-expanded","true");
+        const r=el.getBoundingClientRect(),h=panel.offsetHeight;
+        panel.style.left=Math.max(8,Math.min(r.left,innerWidth-336))+"px";
+        const below=innerHeight-r.bottom-16,above=r.top-16,down=below>=h||below>=above;
+        const space=Math.max(120,down?below:above);
+        if(space<h)panel.style.paddingBlock=Math.max(8,Math.floor((space-344)/2))+"px";
+        panel.style.maxHeight=space+"px";
+        panel.style.top=Math.max(8,down?r.bottom+8:r.top-panel.offsetHeight-8)+"px";
+      }
+      panel.ontoggle=e=>el.setAttribute("aria-expanded",String(e.newState==="open"));
+      panel.onclick=e=>{
+        e.stopPropagation();
+        const day=e.target.closest(".days button");if(!day)return;
+        el.value=day.getAttribute("aria-label");close();
+        for(const type of ["input","change"])el.dispatchEvent(new Event(type,{bubbles:true}));
+        el.focus({preventScroll:true});
+      };
+      panel.oninput=panel.onchange=e=>e.stopPropagation();
+      panel.onkeydown=e=>{
+        if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();el.focus()}
+      };
+      el.onclick=open;
+      el.onkeydown=e=>{
+        if(e.key==="ArrowDown"){e.preventDefault();open();panel.querySelector('[aria-pressed=true],[aria-current=date],.days button:not(.outside)').focus()}
+        if(e.key==="Escape"&&panel.matches(":popover-open")){e.preventDefault();e.stopPropagation();close()}
+      };
+      el.oninput=()=>{
+        let v=el.value;
+        if(/^\d{8}$/.test(v))el.value=v.slice(0,2)+"."+v.slice(2,4)+"."+v.slice(4);
+        el.setCustomValidity(el.value&&!parseDay(el.value)?"Введите существующую дату в формате ДД.ММ.ГГГГ":"");
+      };
+      return ()=>{
+        close();panel.remove();wrap.replaceWith(el);
+        el.onclick=el.oninput=el.onkeydown=null;el.setCustomValidity("");
+        for(const a of ["maxlength","inputmode","aria-haspopup","aria-expanded"])el.removeAttribute(a);
+        el.placeholder="Введите значение";
+      };
+    }
+    function bindField(el,k){
+      if(k===50)return bindCalendar(el);
+      if(k!==19)return;
+      el.maxLength=6;
+      el.inputMode="numeric";
+      el.pattern="[0-9]{1,6}";
+      el.placeholder="До 6 цифр";
+      el.oninput=()=>{
+        const v=el.value.replace(/[^0-9]/g,"").slice(0,6);
+        if(el.value!==v)el.value=v;
+      };
+      el.onpaste=e=>{
+        e.preventDefault();
+        const digits=e.clipboardData.getData("text").replace(/[^0-9]/g,"");
+        const room=6-el.value.length+el.selectionEnd-el.selectionStart;
+        if(digits&&room>0){
+          el.setRangeText(digits.slice(0,room),el.selectionStart,el.selectionEnd,"end");
+          el.dispatchEvent(new Event("input",{bubbles:true}));
+        }
+      };
+      return ()=>{
+        el.onpaste=el.oninput=null;
+        for(const a of ["maxlength","pattern","inputmode"])el.removeAttribute(a);
+        el.placeholder="Введите значение";
+      };
+    }
     function edit(r){
       if(!id&&!r)return;
       let a={...r?.source},auto=id===1?10:15;
@@ -1477,8 +1628,8 @@
           let list=[...items];if(value&&!list.includes(value))list.push(value);
           return html+'<select'+attr+'>'+selectOptions(list,value,true)+'</select></label>';
         }
-        let type=k===44?'email':k===50?'date':k===55?'tel':'text';
-        let val=k===50?value.split('.').reverse().join('-'):value;
+        let type=k===44?'email':k===55?'tel':'text';
+        let val=value;
         const num=[14,19,32].includes(k)?' inputmode="numeric" pattern="[0-9]+"':'';
         return html+'<input '+attr+'type="'+type+'" '+num+' value="'+esc(val)+'" placeholder="'+(locked?'—':'Введите значение')+'"'+(k===27?' list="directions"':'')+'></label>';
       }
@@ -1487,6 +1638,7 @@
         keys.filter(k=>k!==68).map(k=>control(k)).join("")+'</div><p class="red" role="alert"></p>'+
         (id===5?'<datalist id="directions">'+selectOptions(records(5).map(x=>x[27]))+'</datalist>':''),cancel+'<button class="primary">Сохранить</button>');
       const input=k=>form.querySelector('[data-field="'+k+'"]');
+      for(const k of [19,50])if(input(k))bindField(input(k),k);
       form.onchange=e=>{
         let k=e.target.dataset.field;if(!k)return;
         a[k]=e.target.value;
@@ -1497,7 +1649,7 @@
         e.preventDefault();
         for(let el of form.querySelectorAll("[data-field]")){
           let v=el.value.trim();if(el.required&&!v){el.focus();form.querySelector('[role=alert]').textContent="Заполните обязательные поля";return}
-          a[el.dataset.field]=(el.type==="date"?v.split("-").reverse().join("."):v)||"—";
+          a[el.dataset.field]=v||"—";
         }
         let unique=id===8?[47,48,49]:[id===6?32:keys[0]];
         if(!(id===9&&a[66]!==office)&&db.some(x=>x!==r&&unique.every(k=>x.source[k]===a[k])))return form.querySelector('[role=alert]').textContent="Такая запись уже существует";
