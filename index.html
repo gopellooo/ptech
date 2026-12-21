@@ -398,6 +398,26 @@
     .fields input[readonly] {background:#f4f5f6;color:var(--muted)}
     .required {color:#c80000}
     .fields option { color:#191e24; }
+    :is(input, select, textarea)[aria-invalid="true"] {
+      border:1px solid #c80000;
+      border-radius:5px;
+      background-color:#fff;
+      color:#191e24;
+      font:400 16px/24px Roboto,Arial,sans-serif;
+      outline:none;
+    }
+    :is(input, textarea)[aria-invalid="true"]::placeholder {color:#191e24}
+    .field-error, .form-error {
+      display:block;
+      color:#c80000;
+      font:400 14px/20px Roboto,Arial,sans-serif;
+      letter-spacing:.4px;
+      overflow-wrap:anywhere;
+    }
+    .fields label:has(> .field-error) {row-gap:0;align-items:start}
+    .fields label:has(> .field-error) > span:first-child {padding-block:10px}
+    .fields .field-error {grid-column:2}
+    .form-error:empty {display:none}
     .date-field {position:relative;display:block;min-width:0}
     .date-field input {width:100%;padding-right:40px}
     .date-field svg {position:absolute;right:8px;top:8px;width:24px;height:24px;pointer-events:none}
@@ -524,6 +544,9 @@
     #more svg path { fill: currentColor; }
     #conditions .flex:only-child > button { display:none; }
     #filters .calendar .months label {display:flex;flex:none}
+    #filters .flex:has(.field-error) {align-items:start}
+    #filters .flex:has(.field-error) > button {margin-top:25px}
+    #filters label > .field-error {margin-top:-5px}
     #filters label {
       flex: 1;
       min-width: 0;
@@ -1176,7 +1199,10 @@
         }
         column.onchange=()=>{inp.value="";configure()};
         configure();
-        sel.onchange = () => (inp.disabled = sel.value === "7");
+        sel.onchange = () => {
+          inp.disabled=sel.value==="7";
+          if(inp.disabled)fieldError(inp,"");
+        };
         sel.onchange();
         btn.onclick = (event) => { event.stopPropagation(); d.remove(); preview(); };
         $("#conditions").append(d);
@@ -1185,7 +1211,9 @@
       $("#more").onclick = () => { add(); preview(); };
       pop.oninput = pop.onchange = preview;
       preview();
-      pop.querySelector("form").onsubmit = (e) => {
+      const filterForm=pop.querySelector("form");
+      wireFieldErrors(filterForm);
+      filterForm.onsubmit = (e) => {
         e.preventDefault();
         rules = draft().filter(([,op,t])=>op===7||t);
         logic = mode.value;
@@ -1445,6 +1473,59 @@
         selected.size +
         '</span><button onclick="selected.clear();sync()">Снять выбор</button><button class="danger" onclick="removeRows([...selected])">Удалить</button>';
     }
+    let nextErrorId=0;
+    const fieldErrors=new WeakMap();
+    function invalidMessage(el){
+      if(el.validity.valueMissing || (el.required && !el.value.trim()))return "Заполните это поле";
+      if(el.validity.typeMismatch && el.type==="email")return "Введите корректный адрес электронной почты";
+      if(el.validity.patternMismatch && el.maxLength===6)return "Введите до 6 цифр";
+      if(el.validity.patternMismatch && el.inputMode==="numeric")return "Введите только цифры";
+      return el.validationMessage;
+    }
+    function fieldError(el,message){
+      const label=el.closest("label");
+      if(!label)return;
+      let error=fieldErrors.get(el);
+      if(!message){
+        if(!error)return;
+        error.remove();fieldErrors.delete(el);
+        el.removeAttribute("aria-invalid");
+        const descriptions=(el.getAttribute("aria-describedby")||"").split(/\s+/).filter(id=>id&&id!==error.id);
+        if(descriptions.length)el.setAttribute("aria-describedby",descriptions.join(" "));
+        else el.removeAttribute("aria-describedby");
+        return;
+      }
+      if(!error){
+        error=document.createElement("span");
+        error.className="field-error";
+        error.id="field-error-"+ ++nextErrorId;
+        // The text describes the field; it is not part of the wrapping label’s name.
+        error.setAttribute("aria-hidden","true");
+        label.append(error);fieldErrors.set(el,error);
+        el.setAttribute("aria-describedby",[el.getAttribute("aria-describedby"),error.id].filter(Boolean).join(" "));
+      }
+      error.textContent=message;
+      el.setAttribute("aria-invalid","true");
+    }
+    function wireFieldErrors(form){
+      let first=null;
+      form.addEventListener("invalid",e=>{
+        const el=e.target;
+        if(!el.closest("label"))return;
+        e.preventDefault();
+        fieldError(el,invalidMessage(el));
+        if(!first){
+          first=el;
+          queueMicrotask(()=>{first.focus();first=null});
+        }
+      },true);
+      function recheck(e){
+        const el=e.target;
+        if(fieldErrors.has(el))fieldError(el,el.willValidate?invalidMessage(el):"");
+      }
+      form.addEventListener("input",recheck);
+      form.addEventListener("change",recheck);
+    }
     function modal(title, content, buttons = "", side = false) {
       if (dlg.open) dlg.close();
       dlg.className = side ? "drawer" : "";
@@ -1465,7 +1546,9 @@
         if (e.target === dlg && e.clientX < dlg.getBoundingClientRect().left)
           dlg.close();
       };
-      return dlg.querySelector("form");
+      const form=dlg.querySelector("form");
+      wireFieldErrors(form);
+      return form;
     }
     const cancel =
       '<button class="soft" type="button" onclick="dlg.close()">Отмена</button>';
@@ -1653,10 +1736,25 @@
       }
       let extra=id===3?control("office","УФПС",records(0).map(x=>x[2])):id===8?control("agency","Подписное агентство",records(0).flatMap(u=>records(9,u[2]).map(x=>x[53]))):"";
       let form=modal(r?"Редактировать запись":"Добавить запись",'<div class="fields">'+extra+
-        keys.filter(k=>k!==68).map(k=>control(k)).join("")+'</div><p class="red" role="alert"></p>'+
+        keys.filter(k=>k!==68).map(k=>control(k)).join("")+'</div><p class="form-error" role="alert"></p>'+
         '',cancel+'<button class="primary">Сохранить</button>');
       const input=k=>form.querySelector('[data-field="'+k+'"]');
       for(const k of [19,50])if(input(k))bindField(input(k),k);
+      const formAlert=form.querySelector("[role=alert]");
+      let duplicateField;
+      function clearRecordError(){
+        if(duplicateField)fieldError(duplicateField,"");
+        duplicateField=null;
+        formAlert.textContent="";
+      }
+      function recordError(message,fields){
+        duplicateField=fields.map(input).find(el=>el&&!el.readOnly&&!el.disabled);
+        if(duplicateField){
+          fieldError(duplicateField,message);
+          duplicateField.focus();
+        }else formAlert.textContent=message;
+      }
+      form.addEventListener("input",clearRecordError);
       form.onchange=e=>{
         let k=e.target.dataset.field;if(!k)return;
         a[k]=e.target.value;
@@ -1665,15 +1763,17 @@
       };
       form.onsubmit=e=>{
         e.preventDefault();
+        clearRecordError();
         for(let el of form.querySelectorAll("[data-field]")){
-          let v=el.value.trim();if(el.required&&!v){el.focus();form.querySelector('[role=alert]').textContent="Заполните обязательные поля";return}
+          const v=el.value.trim();
+          if(el.required&&!v){fieldError(el,"Заполните это поле");el.focus();return}
           a[el.dataset.field]=v||"—";
         }
         let unique=id===8?[47,48,49]:[id===6?32:keys[0]];
-        if(!(id===9&&a[66]!==office)&&db.some(x=>x!==r&&unique.every(k=>x.source[k]===a[k])))return form.querySelector('[role=alert]').textContent="Такая запись уже существует";
+        if(!(id===9&&a[66]!==office)&&db.some(x=>x!==r&&unique.every(k=>x.source[k]===a[k])))return recordError("Такая запись уже существует",unique);
         if(id===9&&a[66]!==office){
           let dest=records(9,a[66]);
-          if(dest.some(x=>x[53]===a[53]))return form.querySelector('[role=alert]').textContent="В выбранном УФПС уже есть такое агентство";
+          if(dest.some(x=>x[53]===a[53]))return recordError("В выбранном УФПС уже есть такое агентство",[53,66]);
           dest.push(a);localStorage.setItem(storage(9,a[66]),JSON.stringify(dest));
           if(r)localStorage.setItem(key,JSON.stringify(db.filter(x=>x!==r).map(x=>x.source)));
           office=a[66];dlg.close();openDir(9);toast(r?"Изменения сохранены":"Запись добавлена");return;
