@@ -1111,12 +1111,6 @@
         cancel+'<button class="primary">Показать</button>');
       form.onsubmit=e=>{e.preventDefault();office=$("#startOffice").value.split(" · ")[0];dlg.close();openDir(i)};
     }
-    function showContracts(r){
-      agencyScope=r.source[53];
-      agencyOffice=r.source[66]||office;
-      if(dlg.open)dlg.close();
-      openDir(8);
-    }
     function openDir(i) {
       id = i;
       name=spec[i].name;
@@ -1482,7 +1476,7 @@
         }
         if (!tr) return;
         let r = shown[tr.dataset.row];
-        if(t.closest("[data-contracts]"))return showContracts(r);
+        if(t.closest("[data-contracts]"))return drawer(r);
         if (t.matches("input")) {
           t.checked ? selected.add(r) : selected.delete(r);
           sync();
