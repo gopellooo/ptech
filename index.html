@@ -539,7 +539,6 @@
       position: absolute;
       padding: 24px;
       width: 780px;
-      padding: 24px;
       max-height: 65vh;
       overflow: auto;
     }
@@ -549,7 +548,17 @@
       align-items: end;
     }
     #filters h2 { font: 500 16px/24px Roboto; align-self: flex-start; }
-    #filters section select { width:222px; }
+    #filters form { --filter-columns: repeat(3, minmax(0, 1fr)); }
+    #filters form:has(#conditions > .flex + .flex) {
+      --filter-columns: repeat(3, minmax(0, 1fr)) 40px;
+    }
+    #filters .filter-header, #conditions > .flex {
+      display:grid;
+      grid-template-columns:var(--filter-columns);
+      column-gap:16px;
+    }
+    #filters .filter-header h2 { grid-column:span 2; }
+    #logic { width:100%; }
     #filters footer { gap:12px; }
     #more { margin-right:auto; }
     #more svg path { fill: currentColor; }
@@ -762,6 +771,13 @@
     }
     #filter {
       width: 137px;
+      flex:none;
+    }
+    #filter-toolbar .search { flex:0 1 clamp(180px, calc(100vw - 620px), 425px); }
+    @media (max-width: 760px) {
+      #filter-toolbar .search { order:1; flex:1; }
+      #filters { padding:16px; }
+      #filters footer { flex-wrap:wrap; }
     }
     main .search { flex: 0 1 425px; }
     select {
@@ -1078,7 +1094,7 @@
         "" +
         'Обновить</button><button class="primary" onclick="edit()">' +
         icon("add") +
-        'Добавить запись</button></section><section><div class="grow search">' +
+        'Добавить запись</button></section><section id="filter-toolbar"><div class="grow search">' +
         icon("search") +
         '<input id="search" type="search" placeholder="Поиск по всем столбцам" aria-label="Поиск по всем столбцам"><button class="square" id="clearSearch" aria-label="Очистить поиск">' +
         icon("close") + '</button></div><button class="soft" id="filter">' +
@@ -1164,17 +1180,24 @@
       return db.filter(r => r.slice(0,cols.length).some(v=>v.toLowerCase().includes(query)) &&
         (!conditions.length || (mode === "any" ? conditions.some(f=>match(r,f)) : conditions.every(f=>match(r,f)))));
     }
+    function positionFilterPanel(){
+      const trigger=$("#filter");
+      if(pop.hidden||!trigger)return;
+      const rect=trigger.getBoundingClientRect();
+      pop.style.top=window.scrollY+rect.bottom+8+"px";
+      pop.style.left=window.scrollX+rect.left+"px";
+      pop.style.maxWidth=Math.max(0,document.documentElement.clientWidth-rect.left-16)+"px";
+    }
+    window.addEventListener("resize",positionFilterPanel);
     function filters() {
       if (!pop.hidden) {
         pop.hidden = true;
         return;
       }
       pop.hidden = false;
-      let rect = $("#filter").getBoundingClientRect();
-      pop.style.top = window.scrollY + rect.bottom + 8 + "px";
-      pop.style.left = window.scrollX + Math.max(16, Math.min(rect.left, innerWidth - 804)) + "px";
+      positionFilterPanel();
       pop.innerHTML =
-        '<form><section><h2 class="grow">Фильтры</h2><select id="logic" aria-label="Связь условий"><option value="all">Все условия (И)</option><option value="any">Любое условие (ИЛИ)</option></select></section><div id="conditions"></div><footer><button type="button" id="more">' +
+        '<form><section class="filter-header"><h2 class="grow">Фильтры</h2><select id="logic" aria-label="Связь условий"><option value="all">Все условия (И)</option><option value="any">Любое условие (ИЛИ)</option></select></section><div id="conditions"></div><footer><button type="button" id="more">' +
         icon("add") +
         'Добавить условие</button><button type="button" onclick="rules=[];logic=\'all\';pop.hidden=true;reset()">Сбросить</button><button class="primary" id="applyRules">Показать</button></footer></form>';
       const mode = $("#logic");
