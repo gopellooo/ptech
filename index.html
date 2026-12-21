@@ -509,6 +509,29 @@
     }
     .drawer dt { color: var(--muted); }
     .drawer dd { margin: 0; color: #191e24; }
+    .drawer-contracts {
+      margin-top: 24px;
+      min-width: 0;
+    }
+    .drawer-contracts h3 {
+      margin: 0 0 12px;
+      font: 500 18px/24px Roboto, Arial, sans-serif;
+    }
+    .drawer-contracts-scroll {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .drawer-contracts table { min-width: 500px; }
+    .drawer-contracts th, .drawer-contracts td {
+      padding: 12px 10px;
+      height: auto;
+    }
+    .drawer-contracts th:first-child { width: 25%; }
+    .drawer-contracts th {
+      position: static;
+      transform: none;
+    }
+    .drawer-contracts-empty { margin: 0; }
     #notify .square { background: transparent; }
     #notify .square:hover { background: rgb(0 90 0 / 6%); }
     #bulk,
@@ -886,7 +909,8 @@
     const directories=[3,9,7,1,2,6,5,4,10,0].map(i=>[spec[i].name,i]);
     const fieldLimit={3:100,4:100,6:3,7:109,11:100,14:11,16:100,19:6,20:80,23:20,26:50,27:50,31:100,32:6,33:1,34:7,36:3,38:50,44:100,45:40,46:20,49:99,51:20,52:20,53:100,54:100,55:15,56:100,57:60,58:12,59:10,60:200,61:12,62:10,64:200,69:49};
     let agencyScope="",agencyOffice="75";
-    const belongsToAgency=a=>a.agency===agencyScope&&(a.agencyOffice||"75")===agencyOffice;
+    const matchesAgency=(a,title,ufps)=>a.agency===title&&(a.agencyOffice||"75")===ufps;
+    const belongsToAgency=a=>matchesAgency(a,agencyScope,agencyOffice);
     let keys,cols,office="75",inter=false;
     const routeKeys=mode=>spec[6].keys.filter(k=>mode?k!==39:k<40);
     const storage=(i,u=office,m=inter)=>"ptech.v3."+i+([6,9].includes(i)?"."+u:"")+(i===6?(m?".rf":".local"):"");
@@ -1628,13 +1652,24 @@
     }
     const cancel =
       '<button class="soft" type="button" onclick="dlg.close()">Отмена</button>';
+    function agencyContracts(source){
+      const columns=spec[8].keys.filter(k=>!hidden.includes(k));
+      const rows=records(8).filter(a=>matchesAgency(a,source[53],source[66]||office))
+        .map(derive).sort((a,b)=>cmp(a[75],b[75]));
+      const title='<div class="drawer-contracts"><h3 id="agencyContractsTitle">Договоры</h3>';
+      if(!rows.length)return title+'<p class="muted drawer-contracts-empty">У агентства пока нет договоров</p></div>';
+      return title+'<div class="drawer-contracts-scroll" role="region" aria-labelledby="agencyContractsTitle" tabindex="0">'+
+        '<table aria-labelledby="agencyContractsTitle"><thead><tr>'+
+        columns.map(k=>'<th scope="col">'+esc(labels[k])+'</th>').join("")+'</tr></thead><tbody>'+
+        rows.map(a=>'<tr>'+columns.map(k=>'<td>'+esc(a[k]||"—")+'</td>').join("")+'</tr>').join("")+
+        '</tbody></table></div></div>';
+    }
     function drawer(r) {
       const query = $("#search").value.trim().toLowerCase();
       modal(
         "Выбранная запись",
-        "<dl>" + keys.map(k=>labels[k])
-          .map((f, i) => "<dt>" + f + "</dt><dd>" + (keys[i]===68?'<button class="soft" type="button" id="drawerContracts">Показать</button>':highlight(r[i], query)) + "</dd>")
-          .join("") + "</dl>",
+        "<dl>" + keys.map((k,i)=>k===68?"":"<dt>"+esc(labels[k])+"</dt><dd>"+highlight(r[i],query)+"</dd>").join("") +
+          "</dl>" + (id===9?agencyContracts(r.source):""),
         '<button type="button" class="soft" id="de">' +
               icon("edit") +
               'Редактировать</button><button type="button" class="delete-soft" id="dd">' +
@@ -1643,7 +1678,6 @@
         true,
       );
       $("#de").onclick = () => edit(r);
-      if(id===9)$("#drawerContracts").onclick=()=>showContracts(r);
       if(id) $("#dd").onclick = () => removeRows([r]); else $("#dd").remove();
     }
     function save(msg) {
