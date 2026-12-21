@@ -797,9 +797,21 @@
   th { padding-bottom: 7px; }
   select {appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='m4 8 6 5 6-5' fill='none' stroke='%23727e8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:36px}
   .calendar select {background-image:none}
-  .ds-list {position:fixed;inset:auto;margin:0;padding:4px;overflow:auto;background:white;border:1px solid #e1e5e8;border-radius:6px;box-shadow:0 4px 16px #191e2426;max-width:calc(100vw - 16px)}
-  .ds-list button[role=option] {display:flex;align-items:center;justify-content:flex-start;width:100%;height:auto;min-height:40px;padding:8px 12px;border:0;border-radius:4px;text-align:left;color:#191e24;background:white;font:400 16px/24px Roboto,Arial,sans-serif;letter-spacing:0}
-  .ds-list button[role=option]:is(:hover,:focus-visible,[aria-selected=true]) {background:#eaf5ff}
+  .ds-list {
+    position:fixed;inset:auto;margin:0;padding:2px 0;overflow:auto;
+    background:#fff;border:0;border-radius:6px;
+    box-shadow:0 1px 3px #20262c29,0 2px 14px #20262c24;
+    max-width:calc(100vw - 16px);
+  }
+  .ds-list button[role=option] {
+    display:block;width:100%;height:auto;min-height:40px;padding:8px 10px;
+    border:0;border-radius:0;text-align:left;white-space:normal;overflow-wrap:anywhere;
+    color:#191e24;background:#fff;font:400 16px/24px Roboto,Arial,sans-serif;letter-spacing:0;
+  }
+  .ds-list button[role=option]:is(:hover,:focus-visible,[aria-selected=true]) {
+    background:#c2e1ff;
+  }
+  .ds-list button[role=option]:focus-visible {outline-offset:-2px}
   </style>
   <header>
     <a id="brand" class="flex" href="#" aria-label="На главную — Нормативно-справочная информация"></a><button id="menu">Справочники</button>
