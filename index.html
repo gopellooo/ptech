@@ -528,14 +528,19 @@
     }
     .drawer dt { color: var(--muted); }
     .drawer dd { margin: 0; color: #191e24; }
-    /* Figma DS: P-S 14/20 Regular for values, P-Sm Medium for table headings. */
+    /* Object details: DS 16/24, except for the original Contracts section heading. */
     .drawer dd,
     .drawer table td,
-    .drawer table th {
-      font: 400 14px/20px Roboto, Arial, sans-serif;
+    .drawer table th,
+    .drawer-contracts-empty {
+      font: 400 16px/24px Roboto, Arial, sans-serif;
       letter-spacing: 0;
     }
-    .drawer table th { font-weight: 500; }
+    .drawer section > h2,
+    .drawer table th {
+      font: 500 16px/24px Roboto, Arial, sans-serif;
+      letter-spacing: 0;
+    }
     .drawer-contracts {
       margin-top: 24px;
       min-width: 0;
