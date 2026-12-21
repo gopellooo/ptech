@@ -477,6 +477,16 @@
     .drawer-actions button {
       flex: 1;
     }
+    .drawer-actions .delete-soft {
+      background: #ffe0e0;
+      color: #c80000;
+      min-width: 0;
+      overflow: hidden;
+      padding: 7px 16px;
+      border-radius: 5px;
+      font: 500 16px/24px Roboto, Arial, sans-serif;
+      letter-spacing: .5px;
+    }
     .drawer .body {
       padding: 24px 32px;
       flex: 1;
@@ -1562,7 +1572,7 @@
           .join("") + "</dl>",
         '<button type="button" class="soft" id="de">' +
               icon("edit") +
-              'Редактировать</button><button type="button" class="red" id="dd">' +
+              'Редактировать</button><button type="button" class="delete-soft" id="dd">' +
               icon("del") +
               "Удалить</button>",
         true,
