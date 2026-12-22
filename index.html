@@ -421,6 +421,10 @@
       line-height:20px;
     }
     .fields label > span { overflow-wrap:anywhere; }
+    .fields label:has(#startOffice) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
     .fields input[readonly] {background:#f4f5f6;color:var(--muted)}
     .required {color:#c80000}
     .fields option { color:#191e24; }
