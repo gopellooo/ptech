@@ -945,7 +945,17 @@
     const matchesAgency=(a,title,ufps)=>a.agency===title&&(a.agencyOffice||"75")===ufps;
     const belongsToAgency=a=>matchesAgency(a,agencyScope,agencyOffice);
     let keys,cols,office="75",inter=false;
-    const routeKeys=mode=>spec[6].keys.filter(k=>mode?k!==39:k<40);
+    const routePairs = [34, 36, 42];
+    const routeKeys = mode => spec[6].keys.filter(k =>
+      !routePairs.includes(k - 1) && (mode ? k !== 39 : k < 40)
+    );
+    function routeLabel(key, code) {
+      if (!code || code === "—") return "—";
+      const title = key === 34
+        ? records(6).find(row => row[32] === code)?.[31]
+        : regionName(code, 4);
+      return title && title !== "—" ? code + " — " + title : code;
+    }
     const storage=(i,u=office,m=inter)=>"ptech.v3."+i+([6,9].includes(i)?"."+u:"")+(i===6?(m?".rf":".local"):"");
     function records(i,u=office,m=inter){
       let cached=localStorage.getItem(storage(i,u,m));
@@ -966,6 +976,7 @@
       if(i===6&&u!=="75")rows.forEach((r,j)=>{r[31]=regionName(u,4)+" · "+r[31];r[32]=String(+u*10000+j+1)});
       if(i===9&&u!=="75")rows.forEach(r=>r[53]+=" · "+regionName(u,4));
       if(i===3)for(let j=8;j<2048;j++)rows.push({...rows[j%8],19:String(150000+j),20:"Отделение № "+j});
+      if (i === 6 && rows.length > 1) rows[0][34] = rows[1][32];
       return rows;
     }
     const regionName=(k,f=3)=>records(0).find(a=>a[2]===k)?.[f]||"—";
@@ -982,7 +993,13 @@
       }
       return a;
     }
-    function project(a){derive(a);let r=keys.map(k=>a[k]||"—");r.source=a;return r}
+    function project(a) {
+      derive(a);
+      const row = keys.map(k => id === 6 && routePairs.includes(k)
+        ? routeLabel(k, a[k]) : a[k] || "—");
+      row.source = a;
+      return row;
+    }
     function loadRows(){key=storage(id);db=records(id).filter(a=>id!==8||belongsToAgency(a)).map(project)}
     function selectOptions(values,value,empty=false){
       return (empty?'<option value="">Выберите значение</option>':'')+[...new Set(values)].map(v=>'<option '+(String(v)===String(value)?'selected':'')+'>'+esc(String(v))+'</option>').join("");
@@ -1399,7 +1416,7 @@
         chips.append(chip);
       });
       let vp = $("#viewport"),
-        widths=cols.map(k=>[2,5,8,10,12,15,17,19,29,32,33,36,39,42,47,48,66].includes(k)?148:labels[k].length>23?265:210),
+        widths=cols.map(k=>id===6 && routePairs.includes(k)?300:[2,5,8,10,12,15,17,19,29,32,33,39,47,48,66].includes(k)?148:labels[k].length>23?265:210),
         w =
           widths.reduce((x, y) => x + y, 0) +
           (bulk ? 56 : 0) +
@@ -1885,6 +1902,14 @@
         let html='<label><span>'+esc(label)+(required?' <span class="required">*</span>':'')+'</span>';
         if(items){
           let list=[...items];if(value&&!list.includes(value))list.push(value);
+          if (id === 6 && routePairs.includes(k)) {
+            const options = list.map(code =>
+              '<option value="' + esc(code) + '"' + (code === value ? ' selected' : '') + '>' +
+              esc(routeLabel(k, code)) + '</option>'
+            );
+            return html + '<select' + attr + '><option value="">Выберите значение</option>' +
+              options.join("") + '</select></label>';
+          }
           return html+'<select'+attr+'>'+selectOptions(list,value,true)+'</select></label>';
         }
         let type=k===44?'email':k===55?'tel':'text';
