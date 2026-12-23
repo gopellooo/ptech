@@ -213,11 +213,13 @@
       position: relative;
       flex: none;
     }
-    #top-scroll {overflow-x:auto;overflow-y:hidden;flex:none;margin-bottom:-16px}
+    #top-scroll {overflow-y:hidden;flex:none;margin-bottom:-16px}
     #top-scroll > div {height:1px}
-    #viewport {
+    #top-scroll, #viewport {
       overflow-x: auto;
       scrollbar-color: #abb7c4 #f6f7f8;
+    }
+    #viewport {
       scroll-padding-top: 70px;
     }
     table {
