@@ -164,6 +164,9 @@
       color: #191f26;
       width: 100%;
     }
+    #scope, #routeSource {margin-bottom:16px}
+    #batchCount:empty {display:none}
+    #batchCount {margin:16px 0 0;color:var(--muted)}
     #scope { display:grid; gap:16px; }
     #scope label { display:flex; align-items:center; gap:8px; width:fit-content; cursor:pointer; font:400 16px/24px Roboto,Arial,sans-serif; letter-spacing:.5px; color:#191e24; }
     #scope input { appearance:none; width:24px; height:24px; margin:0; padding:0; border:0; border-radius:50%; cursor:pointer; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%3E%3Cpath%20d%3D%22M12%202C17.5228%202%2022%206.47715%2022%2012C22%2017.5228%2017.5228%2022%2012%2022C6.47715%2022%202%2017.5228%202%2012C2%206.47715%206.47715%202%2012%202ZM12%204C7.58172%204%204%207.58172%204%2012C4%2016.4183%207.58172%2020%2012%2020C16.4183%2020%2020%2016.4183%2020%2012C20%207.58172%2016.4183%204%2012%204Z%22%20fill%3D%22%23BEC5CC%22%2F%3E%3C%2Fsvg%3E"); }
@@ -1971,57 +1974,75 @@
       };
     }
     function chooseReorganization(){
-      const form=modal("Выберите режим добавления",
-        '<div id="scope" role="radiogroup" aria-label="Режим добавления">'+
-        ["ОПС","Трактовка","Район"].map((label,i)=>'<label><input type="radio" name="scope" value="'+i+'"'+(i?'':' checked')+'>'+label+'</label>').join("")+'</div>',
-        cancel+'<button class="primary">Продолжить</button>');
-      form.onsubmit=e=>{
-        e.preventDefault();
-        const mode=Number(form.elements.scope.value);
-        if(!mode)edit(null,true);
-        else batchRoutes(mode===2);
-      };
-    }
-    function batchRoutes(byDistrict){
       const branches=records(3);
-      const routes=[...new Set(branches.map(b=>b.office||"75"))].flatMap(code=>records(6,code,false));
-      const districts=records(1);
-      const routeOptions=routes.map(r=>'<option value="'+esc(r[32])+'">'+esc(r[32]+" — "+r[31])+'</option>').join("");
-      const empty='<option value="">Выберите значение</option>';
-      const form=modal("Добавить записи",
-        '<div class="fields"><label><span>Отделение связи</span><input readonly value="Все ОПС '+(byDistrict?'района':'трактовки')+'"></label>'+
-        (byDistrict?'<label><span>Район *</span><select id="district" required>'+empty+
-        districts.map(d=>'<option value="'+esc(d[10])+'">'+esc(d[10]+" — "+d[11])+'</option>').join("")+'</select></label>':'')+
-        '<label><span>Текущая трактовка *</span><select id="currentRoute" required>'+empty+routeOptions+'</select></label>'+
-        '<label><span>Новая трактовка *</span><select id="newRoute" required>'+empty+routeOptions+'</select></label>'+
-        '<label><span>Дата начала действия *</span><input id="effective" required></label></div><p role="status" id="batchCount"></p>',
+      const routes=new Map([...new Set(branches.map(b=>b.office||"75"))].map(code=>[code,records(6,code,false)]));
+      const names=new Map([...routes.values()].flat().map(r=>[r[32],r[32]+" — "+r[31]]));
+      const options=(values,label=x=>x,empty="Выберите значение")=>
+        '<option value="">'+empty+'</option>'+[...new Set(values)].map(v=>'<option value="'+esc(v)+'">'+esc(label(v))+'</option>').join("");
+      const routeName=code=>names.get(code)||code;
+      const field=(title,html,required=true)=>'<label><span>'+title+(required?' <span class="required">*</span>':'')+'</span>'+html+'</label>';
+      const form=modal("Добавить запись",
+        '<div id="scope" role="radiogroup" aria-label="Режим добавления">'+
+        ["ОПС","Трактовка","Почтамт"].map((label,i)=>'<label><input type="radio" name="scope" value="'+i+'"'+(i?'':' checked')+'>'+label+'</label>').join("")+'</div>'+
+        '<div class="fields" id="routeSource"></div><div class="fields">'+
+        field("Новая трактовка",'<select id="newRoute" required>'+options(names.keys(),routeName)+'</select>')+
+        field("Дата начала действия",'<input id="effective" required>')+'</div><p role="status" id="batchCount"></p>',
         cancel+'<button class="primary" disabled>Сохранить</button>');
-      const current=$("#currentRoute"),target=$("#newRoute"),date=$("#effective"),submit=form.querySelector(".primary");
+      const source=$("#routeSource"),target=$("#newRoute"),date=$("#effective"),submit=form.querySelector(".primary");
       bindCalendar(date);
+      let mode,area=[];
+      function filterPost(){
+        area=branches.filter(b=>b[25]===$("#postOffice").value);
+        const current=$("#currentRoute");
+        current.innerHTML=options(area.map(b=>b[21]),routeName,"Все трактовки");
+        current.disabled=!area.length;
+      }
+      function changeMode(){
+        mode=Number(form.elements.scope.value);
+        area=branches;
+        target.value="";
+        if(mode===0){
+          source.innerHTML=field("Индекс ОПС",'<select id="branchIndex" required>'+options(branches.map(b=>b[19]))+'</select>')+
+            field("Почтамт",'<input id="postOffice" readonly placeholder="—">',false)+
+            field("Текущая трактовка",'<input id="currentRoute" readonly placeholder="—">',false);
+        }else if(mode===1){
+          source.innerHTML=field("Текущая трактовка",'<select id="currentRoute" required>'+options(branches.map(b=>b[21]),routeName)+'</select>');
+        }else{
+          source.innerHTML=field("Почтамт",'<select id="postOffice" required>'+options(branches.map(b=>b[25]).filter(x=>x&&x!=="—"))+'</select>')+
+            field("Текущая трактовка",'<select id="currentRoute"></select>',false);
+          filterPost();
+        }
+        update();
+      }
       function update(){
-        const district=byDistrict&&districts.find(d=>d[10]===$("#district").value);
-        const area=branches.filter(b=>!byDistrict||(district&&b[24]===district[11]&&b.office===district[12]));
-        const matches=area.filter(b=>b[21]===current.value);
+        const current=$("#currentRoute");
+        let matches;
+        if(!mode){
+          const index=$("#branchIndex").value;
+          matches=branches.filter(b=>b[19]===index);
+          const branch=matches[0];
+          $("#postOffice").value=branch?.[25]||"";
+          current.value=branch?routeName(branch[21]):"";
+        }else matches=area.filter(b=>mode===2&&!current.value||b[21]===current.value);
+        const offices=[...new Set(matches.map(b=>b.office||"75"))];
+        const from=new Set(matches.map(b=>b[21]));
+        for(const opt of target.options)opt.disabled=!!opt.value&&(!offices.every(code=>routes.get(code).some(r=>r[32]===opt.value))||(from.size===1&&from.has(opt.value)));
+        if(target.selectedOptions[0]?.disabled)target.value="";
+        target.disabled=!matches.length;
         const used=new Set(db.filter(r=>r.source[74]===date.value).map(r=>r.source[70]));
-        const pending=matches.filter(b=>!used.has(b[19]));
-        const allowed=new Set(matches.length?records(6,matches[0].office||"75",false).map(r=>r[32]):[]);
-        for(const option of target.options)option.disabled=!!option.value&&(!allowed.has(option.value)||option.value===current.value);
-        if(!allowed.has(target.value))target.value="";
-        const same=current.value&&current.value===target.value;
-        $("#batchCount").textContent=same?"Выберите другую новую трактовку":
-          "Подходит ОПС · "+matches.length+"   К добавлению · "+pending.length+
-          (matches.length>pending.length?"   Уже есть на эту дату · "+(matches.length-pending.length):"");
-        submit.disabled=!!same||!pending.length||!target.value||!parseDay(date.value);
+        const pending=matches.filter(b=>!used.has(b[19])&&b[21]!==target.value);
+        $("#batchCount").textContent=!matches.length?"":!pending.length?"Нет ОПС для переноса на выбранную дату":
+          mode?"Подходит ОПС · "+matches.length+"   К добавлению · "+pending.length:"";
+        submit.disabled=!pending.length||!target.value||!parseDay(date.value);
         return pending;
       }
-      if(byDistrict)$("#district").onchange=()=>{
-        const district=districts.find(d=>d[10]===$("#district").value);
-        const codes=new Set(branches.filter(b=>district&&b[24]===district[11]&&b.office===district[12]).map(b=>b[21]));
-        for(const option of current.options)option.disabled=!!option.value&&!codes.has(option.value);
-        current.value=codes.size===1?[...codes][0]:"";
+      form.onchange=e=>{
+        if(e.target.name==="scope")return changeMode();
+        if(e.target.id==="postOffice")filterPost();
+        update();
       };
-      form.oninput=form.onchange=update;
-      update();
+      form.addEventListener("input",e=>{if(e.target===date)update()});
+      changeMode();
       form.onsubmit=e=>{
         e.preventDefault();
         const pending=update();
@@ -2031,8 +2052,8 @@
         save("Добавлено записей · "+pending.length);
       };
     }
-    function edit(r,single=false){
-      if(id===10&&!r&&!single)return chooseReorganization();
+    function edit(r){
+      if(id===10&&!r)return chooseReorganization();
       if(!id&&!r)return;
       let a={...r?.source},auto=id===1?10:15;
       if(!r&&[1,2].includes(id)){
