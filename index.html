@@ -605,13 +605,26 @@
       transform: translateX(-50%);
     }
     #notify {
-      right: 24px;
-      top: 76px;
+      right: 16px;
+      top: 16px;
+      z-index: 20;
+      transition: opacity 180ms ease-out, transform 180ms ease-out;
       background: #edffed;
       width: 360px;
       display: flex;
       align-items: center;
       gap: 10px;
+    }
+    #notify.closing {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+    }
+    @starting-style {
+      #notify:not([hidden]) {opacity:0;transform:translateY(-8px)}
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #notify {transition:none}
     }
     #filters {
       position: absolute;
@@ -1100,6 +1113,12 @@
       timer,
       bulk,
       all;
+    function hideToast() {
+      if(notice.hidden || notice.classList.contains("closing"))return;
+      clearTimeout(timer);
+      notice.classList.add("closing");
+      timer=setTimeout(()=>{notice.hidden=true},180);
+    }
     function toast(t) {
       clearTimeout(timer);
       notice.innerHTML =
@@ -1109,9 +1128,10 @@
         '</b><button aria-label="Закрыть" class="square">' +
         icon("close") +
         "</button>";
+      notice.classList.remove("closing");
       notice.hidden = false;
-      notice.onclick = () => (notice.hidden = true);
-      timer = setTimeout(() => (notice.hidden = true), 4000);
+      notice.onclick = hideToast;
+      timer = setTimeout(hideToast, 4000);
     }
     const menu = $("#menu"),
       choices = document.createElement("div");
@@ -1168,7 +1188,7 @@
       selected.clear();
       id = undefined;
       menu.classList.remove("chosen");
-      notice.hidden = true;
+      hideToast();
       bar.hidden = pop.hidden = true;
       menu.innerHTML =
         '<span class="grow">Выберите справочник</span>' + icon("down");
