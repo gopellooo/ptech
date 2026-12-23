@@ -2007,9 +2007,12 @@
             field("Почтамт",'<input id="postOffice" readonly placeholder="—">',false)+
             field("Текущая трактовка",'<input id="currentRoute" readonly placeholder="—">',false);
         }else if(mode===1){
-          source.innerHTML=field("Текущая трактовка",'<select id="currentRoute" required>'+options(branches.map(b=>b[21]),routeName)+'</select>');
+          source.innerHTML=field("Индекс ОПС",'<input id="branchIndex" readonly disabled value="Все ОПС трактовки">',false)+
+            field("Почтамт",'<input id="postOffice" readonly disabled value="Все почтамты трактовки">',false)+
+            field("Текущая трактовка",'<select id="currentRoute" required>'+options(branches.map(b=>b[21]),routeName)+'</select>');
         }else{
-          source.innerHTML=field("Почтамт",'<select id="postOffice" required>'+options(branches.map(b=>b[25]).filter(x=>x&&x!=="—"))+'</select>')+
+          source.innerHTML=field("Индекс ОПС",'<input id="branchIndex" readonly disabled value="Все ОПС почтамта">',false)+
+            field("Почтамт",'<select id="postOffice" required>'+options(branches.map(b=>b[25]).filter(x=>x&&x!=="—"))+'</select>')+
             field("Текущая трактовка",'<select id="currentRoute"></select>',false);
           filterPost();
         }
