@@ -1987,8 +1987,8 @@
         '<div class="fields" id="routeSource"></div><div class="fields">'+
         field("Новая трактовка",'<select id="newRoute" required>'+options(names.keys(),routeName)+'</select>')+
         field("Дата начала действия",'<input id="effective" required>')+'</div><p role="status" id="batchCount"></p>',
-        cancel+'<button class="primary" disabled>Сохранить</button>');
-      const source=$("#routeSource"),target=$("#newRoute"),date=$("#effective"),submit=form.querySelector(".primary");
+        cancel+'<button class="primary">Сохранить</button>');
+      const source=$("#routeSource"),target=$("#newRoute"),date=$("#effective");
       bindCalendar(date);
       let mode,area=[];
       function filterPost(){
@@ -1998,6 +1998,7 @@
         current.disabled=!area.length;
       }
       function changeMode(){
+        fieldError(target,"");fieldError(date,"");
         mode=Number(form.elements.scope.value);
         area=branches;
         target.value="";
@@ -2028,12 +2029,11 @@
         const from=new Set(matches.map(b=>b[21]));
         for(const opt of target.options)opt.disabled=!!opt.value&&(!offices.every(code=>routes.get(code).some(r=>r[32]===opt.value))||(from.size===1&&from.has(opt.value)));
         if(target.selectedOptions[0]?.disabled)target.value="";
-        target.disabled=!matches.length;
         const used=new Set(db.filter(r=>r.source[74]===date.value).map(r=>r.source[70]));
         const pending=matches.filter(b=>!used.has(b[19])&&b[21]!==target.value);
         $("#batchCount").textContent=!matches.length?"":!pending.length?"Нет ОПС для переноса на выбранную дату":
           mode?"Подходит ОПС · "+matches.length+"   К добавлению · "+pending.length:"";
-        submit.disabled=!pending.length||!target.value||!parseDay(date.value);
+        if(date.dataset.conflict){fieldError(date,"");delete date.dataset.conflict}
         return pending;
       }
       form.onchange=e=>{
@@ -2046,7 +2046,12 @@
       form.onsubmit=e=>{
         e.preventDefault();
         const pending=update();
-        if(submit.disabled)return;
+        if(!form.reportValidity())return;
+        if(!pending.length){
+          date.dataset.conflict="true";
+          fieldError(date,"На эту дату нет доступных ОПС. Измените дату или выбор.");
+          date.focus();return;
+        }
         for(const branch of pending)db.push(project({70:branch[19],71:branch[20],72:target.value,73:target.selectedOptions[0].text.split(" — ").slice(1).join(" — "),74:date.value},branch));
         rules=[];page=1;$("#search").value="";
         save("Добавлено записей · "+pending.length);
