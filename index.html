@@ -552,23 +552,9 @@
       letter-spacing: 0;
     }
     .drawer table th { font-weight: 500; }
-    dialog:has(.contracts-edit) {width:min(1184px,96vw)}
-    .contracts-edit {margin-bottom:24px}
-    .contracts-edit section {margin-bottom:12px}
-    .contracts-edit h3 {margin:0;font:500 18px/24px Roboto,Arial,sans-serif}
-    .contracts-scroll {overflow:auto;scrollbar-color:#abb7c4 #f6f7f8}
-    .contracts-edit table {min-width:1060px;table-layout:fixed}
-    .contracts-edit :is(th,td) {position:static;transform:none;padding:8px;vertical-align:middle;cursor:default}
-    .contracts-edit th:first-child {width:22%}
-    .contracts-edit th:last-child {width:56px}
-    .contracts-edit th:nth-child(3) {width:17%}
-    .contracts-edit th:nth-child(5) {width:22%}
-    .contracts-edit td :is(input,select) {width:100%;min-width:0}
-    .contracts-edit select:has(option[value=""]:checked) {color:#bec5cc}
-    .contracts-edit td span {display:block;overflow:visible}
-    .contracts-edit td button {visibility:visible;opacity:1;pointer-events:auto}
-    .contracts-edit label {min-width:0;grid-template-columns:minmax(0,1fr)}
-    .contracts-edit tbody:empty:after {content:"Договоров пока нет";display:block;color:var(--muted);padding:16px 8px;white-space:nowrap}
+    .contract-block {border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+    .contract-block h3 {margin:0;font:500 18px/24px Roboto,Arial,sans-serif}
+    #addContract {margin-top:16px}
     .drawer-contracts {
       margin-top: 24px;
       min-width: 0;
@@ -1741,41 +1727,54 @@
     const contractKeys=[75,49,50,51,52];
     function contractEditor(form,source){
       const body=form.querySelector(".body");
-      body.insertAdjacentHTML("afterbegin",'<div class="contracts-edit"><section><h3 class="grow">Договоры</h3><button type="button" class="soft" id="addContract">'+icon("add")+'Добавить договор</button></section>'+
-        '<div class="contracts-scroll"><table aria-label="Договоры"><thead><tr>'+
-        contractKeys.map(k=>'<th scope="col">'+esc(labels[k])+'</th>').join("")+
-        '<th aria-label="Действия"></th></tr></thead><tbody></tbody></table></div></div>');
-      const list=body.querySelector("tbody"),add=body.querySelector("#addContract");
-      function row(data){
-        const tr=list.insertRow();
+      body.querySelector(".fields").insertAdjacentHTML("afterend",
+        '<div class="contracts-edit"></div><button type="button" class="soft" id="addContract">'+icon("add")+'Добавить договор</button>');
+      const list=body.querySelector(".contracts-edit"),add=body.querySelector("#addContract");
+      function renumber(){
+        [...list.children].forEach((block,i)=>{
+          block.querySelector("h3").textContent="Договор "+(i+1);
+          block.querySelector("button").setAttribute("aria-label","Удалить договор "+(i+1));
+        });
+      }
+      function appendContract(data={}){
+        const block=document.createElement("div");
+        block.className="fields contract-block";
+        block.innerHTML='<section><h3 class="grow"></h3><button class="delete-soft" type="button">'+icon("del")+'Удалить</button></section>';
         for(const k of contractKeys){
           const value=data[k]||"",items=choicesFor(k,data);
-          const attr=' required aria-label="'+esc(labels[k])+'" data-contract="'+k+'"';
+          const attr=' data-contract="'+k+'"';
           if(items&&value&&!items.includes(value))items.push(value);
-          tr.insertCell().innerHTML='<label>'+(items?'<select'+attr+'>'+selectOptions(items,value,true)+'</select>':
-            '<input'+attr+' value="'+esc(value)+'" placeholder="Введите значение">')+'</label>';
+          block.insertAdjacentHTML("beforeend",'<label><span>'+esc(labels[k])+'</span>'+(items?
+            '<select'+attr+'>'+selectOptions(items,value,true)+'</select>':
+            '<input'+attr+' value="'+esc(value)+'" placeholder="Введите значение">')+'</label>');
         }
-        const unbind=bindCalendar(tr.querySelector('[data-contract="50"]'));
-        const cell=tr.insertCell();
-        cell.innerHTML='<button class="square delete-soft" type="button" title="Удалить договор" aria-label="Удалить договор">'+icon("del")+'</button>';
-        cell.firstChild.onclick=()=>{unbind();tr.remove();add.focus()};
-        if(!data[75])tr.querySelector("select").focus();
+        list.append(block);
+        const unbind=bindCalendar(block.querySelector('[data-contract="50"]'));
+        block.querySelector("button").onclick=()=>{unbind();block.remove();renumber();add.focus()};
+        renumber();
+        return block;
       }
-      if(source)agencyContractRows(source).forEach(item=>row(derive(item)));
-      add.onclick=()=>row({});
+      const existing=source?agencyContractRows(source):[];
+      if(existing.length)existing.forEach(item=>appendContract(derive(item)));
+      else appendContract();
+      add.onclick=()=>appendContract().querySelector("select").focus();
       return agency=>{
         const drafts=[];
-        for(const tr of list.rows){
-          const entry={agency:agency[53],agencyOffice:agency[66]};
-          for(const el of tr.querySelectorAll("[data-contract]")){
-            const value=el.value.trim();
-            if(!value){fieldError(el,"Заполните поле");el.focus();return false}
-            entry[el.dataset.contract]=value;
+        for(const block of list.children){
+          const controls=[...block.querySelectorAll("[data-contract]")];
+          controls.forEach(el=>fieldError(el,""));
+          if(controls.every(el=>!el.value.trim()))continue;
+          const missing=controls.filter(el=>!el.value.trim());
+          if(missing.length){
+            missing.forEach(el=>fieldError(el,"Заполните поле"));
+            missing[0].focus();return false;
           }
+          const entry={agency:agency[53],agencyOffice:agency[66]};
+          for(const el of controls)entry[el.dataset.contract]=el.value.trim();
           entry[47]=entry[75].slice(0,4);
           entry[48]=entry[75].includes(" II ")?"2":"1";
           if(drafts.some(x=>x[75]===entry[75]&&x[49]===entry[49])){
-            const el=tr.querySelector("input");
+            const el=block.querySelector("input");
             fieldError(el,"Договор уже есть в этом периоде");el.focus();return false;
           }
           drafts.push(entry);
