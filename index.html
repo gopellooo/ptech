@@ -1989,7 +1989,7 @@
       if(id===8){a.agency=agencyScope;a.agencyOffice=agencyOffice;}
       function control(k,label=labels[k],items=choicesFor(k,a)){
         const byName=["office",8,29,66].includes(k);
-        if(byName)label=k===8?"Головное УФПС":"Название УФПС";
+        if(byName)label=k===8?"Головное УФПС":id===5?"Наименование УФПС":"Название УФПС";
         const value=a[k]==="—"?"":a[k]||"",locked=k!==75&&ro.includes(k),required=k!=="agency"&&!opts.includes(k)&&!locked;
         let attr=' data-field="'+k+'" '+(required?'required ':'')+(locked?'readonly ':'');
         let html='<label><span>'+esc(label)+(required?' <span class="required">*</span>':'')+'</span>';
