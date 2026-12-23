@@ -725,6 +725,7 @@
       text-decoration: none;
       font-weight: 500;
     }
+    #brand svg path {fill:var(--blue)}
     #brand:hover { color: var(--blue); }
     #brand:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
     #help {
@@ -794,9 +795,11 @@
     #tiles button {
       background:white;border:1px solid var(--line);border-radius:10px;
       color:#191e24;font:500 16px/22px Roboto,Arial,sans-serif;letter-spacing:0;
-      flex-direction:column;justify-content:flex-start;gap:12px;
-      white-space:normal;overflow-wrap:anywhere;min-height:160px;height:auto;padding:17px 11px 15px;
+      flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;
+      white-space:normal;overflow-wrap:anywhere;min-height:160px;height:auto;padding:15px;
+      text-align:left;
     }
+    #tiles button > span:last-child {width:100%}
     #tiles .tile-icon {
       display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;
       color:var(--accent);background:color-mix(in srgb,currentColor 9%,white)
