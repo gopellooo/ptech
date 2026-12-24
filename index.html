@@ -565,7 +565,7 @@
     .contract-list .drawer-contracts {margin:0}
     .contract-list .drawer-contracts h3,.agency-caption {overflow-wrap:anywhere}
     .agency-caption {margin:0 0 16px}
-    .contracts-edit .contract-block:first-child {margin-top:0}
+    .agency-caption ~ .contracts-edit .contract-block:first-child {margin-top:0}
     .contract-block {border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
     .contract-block h3 {margin:0;font:500 18px/24px Roboto,Arial,sans-serif}
     #addContract {margin-top:16px;color:var(--blue)}
@@ -688,6 +688,8 @@
       font: 400 14px/20px Roboto, sans-serif;
       padding-left: 10px;
     }
+    button.chip {padding:0 10px;letter-spacing:0}
+    button.chip:hover {background:#eaf5ff;color:var(--blue)}
     .chip span { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
     .chip button { flex: 0 0 24px; height: 24px; padding: 0; margin-left: 4px; background: transparent; border-radius: 50%; }
     .chip svg { width: 18px; height: 18px; }
@@ -860,9 +862,6 @@
     }
     .red {
       color: #c80000;
-    }
-    #refresh {
-      width: 110px;
     }
     main > section:first-child .primary {
       width: 202px;
@@ -1268,9 +1267,7 @@
         (i===8?'<section><button class="soft" id="toAgencies">‹ К агентствам</button><span class="muted">'+esc(agencyScope)+'</span></section>':'')+
         '<section><div class="grow"><h1>' +
         name +
-        '</h1><small id="count"></small></div><button id="refresh">' +
-        "" +
-        'Обновить</button><button class="primary" onclick="edit()">' +
+        '</h1><small id="count"></small></div><button class="primary" onclick="edit()">' +
         icon("add") +
         'Добавить запись</button></section><section id="filter-toolbar"><div class="grow search">' +
         icon("search") +
@@ -1289,11 +1286,6 @@
         if(el.id==="office")office=el.value.split(" · ")[0];
         if(el.id==="mode")inter=el.selectedIndex===1;
         openDir(i);
-      };
-      $("#refresh").onclick = () => {
-        loadRows();
-        reset();
-        toast("Данные обновлены");
       };
       render();
     }
@@ -1508,11 +1500,24 @@
         clear.onclick = (event) => {
           rules.splice(i, 1);
           reset();
-          if (!event.detail) (chips.children[i]?.lastElementChild || chips.lastElementChild?.lastElementChild || $("#filter")).focus();
+          if (!event.detail) (chips.children[i]?.lastElementChild || chips.children[i-1]?.lastElementChild || $("#filter")).focus();
         };
         chip.append(text, clear);
         chips.append(chip);
       });
+      if(rules.length){
+        const clearAll=document.createElement("button");
+        clearAll.type="button";
+        clearAll.className="chip";
+        clearAll.textContent="Очистить фильтр";
+        clearAll.onclick=()=>{
+          rules=[];
+          logic="all";
+          reset();
+          $("#filter").focus({preventScroll:true});
+        };
+        chips.append(clearAll);
+      }
       let vp = $("#viewport"),
         widths=cols.map(columnWidth),
         w =
