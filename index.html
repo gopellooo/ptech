@@ -791,12 +791,21 @@
     }
     #home {width:100%;max-width:1124px}
     #home p {max-width:448px;margin:8px auto 24px;font:400 16px/24px Roboto,Arial,sans-serif}
-    #tiles {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+    #tiles {display:grid;grid-template-columns:440fr 212fr 440fr;gap:16px}
+    #tiles .tile-group {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:12px;padding:12px;background:#ebedf0;border-radius:20px;min-width:0}
+    #tiles .tile-group:nth-child(2){grid-template-columns:minmax(0,1fr)}
+    @media(max-width:1100px){
+      #tiles{grid-template-columns:minmax(0,1fr)}
+      #tiles .tile-group:nth-child(2){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+    }
+    @media(max-width:440px){
+      #tiles .tile-group,#tiles .tile-group:nth-child(2){grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+    }
     #tiles button {
       background:white;border:1px solid var(--line);border-radius:10px;
       color:#191e24;font:500 16px/22px Roboto,Arial,sans-serif;letter-spacing:0;
-      flex-direction:column-reverse;align-items:flex-start;justify-content:space-between;gap:8px;
-      white-space:normal;overflow-wrap:anywhere;min-height:160px;height:auto;padding:20px;
+      flex-direction:column-reverse;align-items:flex-start;justify-content:space-between;gap:0;
+      white-space:normal;overflow-wrap:anywhere;min-height:150px;height:auto;padding:20px;
       text-align:left;
     }
     #tiles button > span:last-child {width:100%}
@@ -989,7 +998,8 @@
   "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M17.3535 4.85419C17.0385 4.53921 16.5 4.76229 16.5 5.20774V7.00063L5 7.00064C4.44771 7.00064 4 7.44835 4 8.00064C4 8.55292 4.44772 9.00064 5 9.00064L16.5 9.00063V10.7935C16.5 11.239 17.0385 11.4621 17.3535 11.1471L19.7929 8.70774C20.1834 8.31722 20.1834 7.68406 19.7929 7.29353L17.3535 4.85419ZM6.73224 12.8544C7.04722 12.5394 7.58579 12.7625 7.58579 13.208V15.0008L19.0858 15.0008C19.638 15.0008 20.0858 15.4486 20.0858 16.0008C20.0858 16.5531 19.638 17.0008 19.0858 17.0008L7.58579 17.0008V18.7937C7.58579 19.2392 7.04722 19.4623 6.73224 19.1473L4.2929 16.708C3.90237 16.3174 3.90237 15.6843 4.2929 15.2937L6.73224 12.8544Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\" fill=\"currentColor\"/></svg>",
   "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M19.748 10C19.9125 10.6392 20 11.3094 20 12C20 12.6906 19.9125 13.3608 19.748 14H15.9408C15.9798 13.3528 16 12.683 16 12C16 11.317 15.9798 10.6472 15.9408 10H19.748ZM18.9297 8C18.0336 6.45077 16.6328 5.22996 14.9521 4.56232C15.1115 4.97506 15.2436 5.41489 15.3545 5.8584C15.5149 6.50027 15.6483 7.22142 15.7514 8H18.9297ZM12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM9.04788 19.4377C7.36723 18.77 5.96644 17.5492 5.07026 16H8.2486C8.35166 16.7786 8.48506 17.4997 8.64551 18.1416C8.75638 18.5851 8.88852 19.0249 9.04788 19.4377ZM4.25203 14C4.08751 13.3608 4 12.6906 4 12C4 11.3094 4.08751 10.6392 4.25203 10H8.05916C8.02019 10.6472 8 11.317 8 12C8 12.683 8.02019 13.3528 8.05916 14H4.25203ZM5.07026 8C5.96644 6.45077 7.36723 5.22996 9.04788 4.56232C8.88852 4.97506 8.75638 5.41489 8.64551 5.8584C8.48506 6.50027 8.35166 7.22142 8.2486 8H5.07026ZM14.9521 19.4377C16.6328 18.77 18.0336 17.5492 18.9297 16H15.7514C15.6483 16.7786 15.5149 17.4997 15.3545 18.1416C15.2436 18.5851 15.1115 19.0249 14.9521 19.4377ZM13.937 10C13.9781 10.6392 14 11.3094 14 12C14 12.6906 13.9781 13.3608 13.937 14H10.063C10.0219 13.3608 10 12.6906 10 12C10 11.3094 10.0219 10.6392 10.063 10H13.937ZM12 20C11.2597 20 10.6134 18.3912 10.2676 16H13.7324C13.3866 18.3912 12.7403 20 12 20ZM10.2676 8C10.6134 5.60879 11.2597 4 12 4C12.7403 4 13.3866 5.60879 13.7324 8H10.2676Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\" fill=\"currentColor\"/></svg>"
 ];
-    const tileColors=["0055A6","8652B8","008677","C26114","3675CB","00849C","5858BF","9A497E","C45432","22814A"];
+    const tileGroups=[[4,0,9,3],[6,7],[5,8,1,2]];
+    const tileColors=["355BC0","474AC4","6451BA","7548AC","08785C","358143","B95C0B","C14B20","BB3942","AE354F"];
     const directories=[3,9,7,1,2,6,5,4,10,0].map(i=>[spec[i].name,i]);
     const fieldLimit={3:100,4:100,6:3,7:109,11:100,14:11,16:100,19:6,20:80,23:20,26:50,27:50,31:100,32:6,33:1,34:7,36:3,38:50,44:100,45:40,46:20,49:99,51:20,52:20,53:100,54:100,55:15,56:100,57:60,58:12,59:10,60:200,61:12,62:10,64:200,69:49};
     let agencyScope="",agencyOffice="75";
@@ -1209,7 +1219,10 @@
         '<span class="grow">Выберите справочник</span>' + icon("down");
       main.innerHTML =
         '<div id="home"><h1>Выберите справочник</h1><p class="muted">Выберите справочник в меню сверху или нажмите на плитку ниже</p><div id="tiles">' +
-        directories.map(([title,i],j)=>'<button style="--accent:#'+tileColors[j]+'" onclick="chooseDir('+i+')"><span class="tile-icon" aria-hidden="true">'+tileIcons[j]+'</span><span>'+esc(title).replace('/','/<wbr>')+'</span></button>').join("")+'</div></div>';
+        tileGroups.map((group,g)=>'<div class="tile-group">'+group.map((j,k)=>{
+          const [title,i]=directories[j];
+          return '<button style="--accent:#'+tileColors[[0,4,6][g]+k]+'" onclick="chooseDir('+i+')"><span class="tile-icon" aria-hidden="true">'+tileIcons[j]+'</span><span>'+esc(title).replace('/','/<wbr>')+'</span></button>';
+        }).join("")+'</div>').join("")+'</div></div>';
     }
 
     function chooseDir(i){
