@@ -1348,9 +1348,9 @@
       return db.filter(r => r.slice(0,cols.length).some((v,k)=>populationColumn(k)?populationDigits(v).includes(populationDigits(query)):v.toLowerCase().includes(query)) &&
         (!conditions.length || (mode === "any" ? conditions.some(f=>match(r,f)) : conditions.every(f=>match(r,f)))));
     }
-    function positionFilterPanel(){
+    function positionFilterPanel(open=false){
       const trigger=$("#filter");
-      if(pop.hidden||!trigger)return;
+      if(!trigger||(pop.hidden&&open!==true))return;
       const rect=trigger.getBoundingClientRect();
       pop.style.top=window.scrollY+rect.bottom+8+"px";
       pop.style.left=window.scrollX+rect.left+"px";
@@ -1362,8 +1362,8 @@
         pop.hidden = true;
         return;
       }
+      positionFilterPanel(true);
       pop.hidden = false;
-      positionFilterPanel();
       pop.innerHTML =
         '<form><section class="filter-header"><h2 class="grow">Фильтры</h2><select id="logic" aria-label="Связь условий"><option value="all">Все условия (И)</option><option value="any">Любое условие (ИЛИ)</option></select></section><div id="conditions"></div><footer><button type="button" id="more">' +
         icon("add") +
@@ -1415,6 +1415,7 @@
       preview();
       const filterForm=pop.querySelector("form");
       wireFieldErrors(filterForm);
+      positionFilterPanel();
       filterForm.onsubmit = (e) => {
         e.preventDefault();
         rules = draft().filter(([,op,t])=>op===7||t);
