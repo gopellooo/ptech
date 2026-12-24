@@ -396,7 +396,7 @@
       border-radius: 12px;
       padding: 32px;
       width: 680px;
-      max-height: 92vh;
+      max-height: 100dvh;
       color: inherit;
       box-shadow: 0 10px 50px #102f5228;
     }
@@ -407,22 +407,30 @@
       display: flex;
       flex-direction: column;
       gap: 24px;
-      max-height: calc(92vh - 64px);
+
     }
     .body {
       overflow: auto;
       padding: 2px;
     }
-    dialog:has(.fields) {
-      width: 744px;
-      padding: 28px 32px 32px;
+    dialog:not(.drawer) {
+      width:100%;max-width:none;height:100dvh;max-height:none;
+      padding:0;border-radius:0;background:transparent;box-shadow:none;
+      overflow:auto;overscroll-behavior:contain;
     }
+    dialog:not(.drawer)[open] {display:flex;flex-direction:column}
+    dialog:not(.drawer) form {
+      flex:none;margin:auto;width:min(680px, 96vw);padding:32px;
+      background:white;border-radius:12px;box-shadow:0 10px 50px #102f5228;
+    }
+    dialog:not(.drawer)::before,dialog:not(.drawer)::after {content:"";flex:0 0 24px}
+    dialog:not(.drawer) .body {overflow:visible}
+    dialog:not(.drawer):has(.fields) form {width:min(744px,96vw);padding-top:28px;gap:16px}
+    dialog:has(#startOffice) form {width:min(580px,96vw)}
+    .contract-list footer .primary svg path {fill:white}
+    .contract-block .delete-soft svg path {fill:var(--blue)}
     .fields select, .fields input { min-width:0; width:100%; }
-    dialog:has(.fields) form { gap:16px; max-height:min(840px, 92vh - 60px); }
-    /* Keep the header gap at 16px and the gap above the footer at 24px. */
-    .form-scroll {overflow:auto;min-height:0}
-    dialog:has(.fields) .form-scroll .body {overflow:visible}
-    .form-scroll footer {margin-top:24px}
+    dialog:has(.fields) footer {margin-top:8px}
     dialog:has(.fields) .body { padding:0; }
     dialog:has(.fields) .body :focus { outline-offset:-2px; }
     .fields {
@@ -550,7 +558,7 @@
     .drawer dd { margin: 0; color: #191e24; }
     .drawer :is(dt,dd,.agency-contract-link) {font:400 16px/24px Roboto,Arial,sans-serif;letter-spacing:0}
     .drawer .agency-contract-link {padding:0;height:auto;background:none}
-    dialog.contract-list {width:min(960px,96vw)}
+    dialog.contract-list:not(.drawer) form {width:min(960px,96vw)}
     .contract-list table {min-width:780px}
     .contract-list tbody tr {cursor:default}
     .contract-list :is(td,th) {font:400 14px/20px Roboto,Arial,sans-serif}
@@ -1783,15 +1791,10 @@
         "</div>" +
         (!side && buttons ? "<footer>" + buttons + "</footer>" : "") +
         "</form>";
-      if(!side && buttons && dlg.querySelector(".fields")){
-        const body=dlg.querySelector(".body"),scroll=document.createElement("div");
-        scroll.className="form-scroll";
-        body.before(scroll);
-        scroll.append(body,dlg.querySelector("footer"));
-      }
       dlg.showModal();
+      dlg.scrollTop=0;
       dlg.onclick = (e) => {
-        if (e.target === dlg && e.clientX < dlg.getBoundingClientRect().left)
+        if (e.target === dlg && (!side || e.clientX < dlg.getBoundingClientRect().left))
           dlg.close();
       };
       const form=dlg.querySelector("form");
