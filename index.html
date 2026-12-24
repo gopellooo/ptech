@@ -420,7 +420,9 @@
     .fields select, .fields input { min-width:0; width:100%; }
     dialog:has(.fields) form { gap:16px; max-height:min(840px, 92vh - 60px); }
     /* Keep the header gap at 16px and the gap above the footer at 24px. */
-    dialog:has(.fields) form > footer { margin-block-start:8px; }
+    .form-scroll {overflow:auto;min-height:0}
+    dialog:has(.fields) .form-scroll .body {overflow:visible}
+    .form-scroll footer {margin-top:24px}
     dialog:has(.fields) .body { padding:0; }
     dialog:has(.fields) .body :focus { outline-offset:-2px; }
     .fields {
@@ -497,7 +499,7 @@
       margin: 0 0 0 auto;
       height: 100vh;
       max-height: none;
-      width: 600px;
+      width: 560px;
       border-radius: 0;
       padding: 0;
     }
@@ -516,7 +518,8 @@
       padding: 24px 32px 0;
     }
     .drawer-actions button {
-      flex: 1;
+      flex: none;
+      padding-inline:16px;
     }
     .drawer-actions .delete-soft {
       background: #ffe0e0;
@@ -545,16 +548,16 @@
     }
     .drawer dt { color: var(--muted); }
     .drawer dd { margin: 0; color: #191e24; }
-    /* Object details: DS P-S 14/20 Regular and P-Sm Medium for table headings. */
-    .drawer dt,
-    .drawer dd,
-    .drawer table td,
-    .drawer table th,
-    .drawer-contracts-empty {
-      font: 400 14px/20px Roboto, Arial, sans-serif;
-      letter-spacing: 0;
-    }
-    .drawer table th { font-weight: 500; }
+    .drawer :is(dt,dd,.agency-contract-link) {font:400 16px/24px Roboto,Arial,sans-serif;letter-spacing:0}
+    .drawer .agency-contract-link {padding:0;height:auto;background:none}
+    dialog.contract-list {width:min(960px,96vw)}
+    .contract-list table {min-width:780px}
+    .contract-list tbody tr {cursor:default}
+    .contract-list :is(td,th) {font:400 14px/20px Roboto,Arial,sans-serif}
+    .contract-list .drawer-contracts {margin:0}
+    .contract-list .drawer-contracts h3,.agency-caption {overflow-wrap:anywhere}
+    .agency-caption {margin:0 0 16px}
+    .contracts-edit .contract-block:first-child {margin-top:0}
     .contract-block {border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
     .contract-block h3 {margin:0;font:500 18px/24px Roboto,Arial,sans-serif}
     #addContract {margin-top:16px;color:var(--blue)}
@@ -1219,7 +1222,7 @@
       menu.innerHTML =
         '<span class="grow">Выберите справочник</span>' + icon("down");
       main.innerHTML =
-        '<div id="home"><h1>Выберите справочник</h1><p class="muted">Выберите справочник в меню сверху или нажмите на плитку ниже</p><div id="tiles">' +
+        '<div id="home"><h1>Выберите справочник</h1><p class="muted">Выберите справочник в меню сверху<br>или нажмите на плитку ниже</p><div id="tiles">' +
         tileGroups.map((group,g)=>'<div class="tile-group">'+group.map((j,k)=>{
           const [title,i]=directories[j];
           return '<button style="--accent:#'+tileColors[[0,4,6][g]+k]+'" onclick="chooseDir('+i+')"><span class="tile-icon" aria-hidden="true">'+tileIcons[j]+'</span><span>'+esc(title).replace('/','/<wbr>')+'</span></button>';
@@ -1621,7 +1624,7 @@
         }
         if (!tr) return;
         let r = shown[tr.dataset.row];
-        if(t.closest("[data-contracts]")){e.preventDefault();return drawer(r)}
+        if(t.closest("[data-contracts]")){e.preventDefault();return contractList(r)}
         if (t.matches("input")) {
           t.checked ? selected.add(r) : selected.delete(r);
           sync();
@@ -1780,6 +1783,12 @@
         "</div>" +
         (!side && buttons ? "<footer>" + buttons + "</footer>" : "") +
         "</form>";
+      if(!side && buttons && dlg.querySelector(".fields")){
+        const body=dlg.querySelector(".body"),scroll=document.createElement("div");
+        scroll.className="form-scroll";
+        body.before(scroll);
+        scroll.append(body,dlg.querySelector("footer"));
+      }
       dlg.showModal();
       dlg.onclick = (e) => {
         if (e.target === dlg && e.clientX < dlg.getBoundingClientRect().left)
@@ -1858,7 +1867,7 @@
       const columns=spec[8].keys.filter(k=>!hidden.includes(k));
       const rows=agencyContractRows(source)
         .map(derive).sort((a,b)=>cmp(a[75],b[75]));
-      const title='<div class="drawer-contracts"><h3 id="agencyContractsTitle">Договоры</h3>';
+      const title='<div class="drawer-contracts"><h3 id="agencyContractsTitle">'+esc(source[53])+'</h3>';
       if(!rows.length)return title+'<p class="muted drawer-contracts-empty">У агентства пока нет договоров</p></div>';
       return title+'<div class="drawer-contracts-scroll" role="region" aria-labelledby="agencyContractsTitle" tabindex="0">'+
         '<table aria-labelledby="agencyContractsTitle"><thead><tr>'+
@@ -1866,12 +1875,33 @@
         rows.map(a=>'<tr>'+columns.map(k=>'<td>'+esc(a[k]||"—")+'</td>').join("")+'</tr>').join("")+
         '</tbody></table></div></div>';
     }
+    function contractList(r){
+      const f=modal("Договоры",agencyContracts(r.source),
+        '<button type="button" class="soft">Закрыть</button><button type="button" class="primary">'+icon("edit")+'Редактировать</button>');
+      dlg.classList.add("contract-list");
+      f.querySelector("footer .soft").onclick=()=>dlg.close();
+      f.querySelector("footer .primary").onclick=()=>editContracts(r);
+    }
+    function editContracts(r){
+      const f=modal("Редактировать договоры",'<p class="agency-caption">'+esc(r.source[53])+'</p><div class="fields"></div>',
+        '<button type="button" class="soft">Отмена</button><button class="primary">Сохранить</button>');
+      const commit=contractEditor(f,r.source);
+      f.querySelector("footer .soft").onclick=()=>contractList(r);
+      f.onsubmit=e=>{
+        e.preventDefault();
+        if(!commit(r.source))return;
+        render();
+        contractList(r);
+      };
+    }
     function drawer(r) {
       const query = $("#search").value.trim().toLowerCase();
+      const contracts=id===9 && agencyContractRows(r.source).length;
+      const link='<button class="agency-contract-link" type="button" id="openContracts">'+(contracts?'Показать':'Добавить договор')+'</button>';
       modal(
         "Выбранная запись",
-        "<dl>" + keys.map((k,i)=>k===68||k===29?"":"<dt>"+esc(labels[k])+"</dt><dd>"+highlight(r[i],query)+"</dd>").join("") +
-          "</dl>" + (id===9?agencyContracts(r.source):""),
+        "<dl>" + keys.map((k,i)=>k===68?"<dt>Договоры</dt><dd>"+(contracts?link:"— &nbsp; "+link)+"</dd>":k===29?"":"<dt>"+esc(labels[k])+"</dt><dd>"+highlight(r[i],query)+"</dd>").join("") +
+          "</dl>",
         '<button type="button" class="soft" id="de">' +
               icon("edit") +
               'Редактировать</button><button type="button" class="delete-soft" id="dd">' +
@@ -1879,6 +1909,7 @@
               "Удалить</button>",
         true,
       );
+      if(id===9)$("#openContracts").onclick=()=>contracts?contractList(r):editContracts(r);
       $("#de").onclick = () => edit(r);
       if(id) $("#dd").onclick = () => removeRows([r]); else $("#dd").remove();
     }
@@ -2165,7 +2196,17 @@
       let form=modal(r?"Редактировать запись":"Добавить запись",'<div class="fields">'+extra+
         (id===8?[75,49,50,51,52]:keys.filter(k=>![68,76,9,30,67].includes(k))).map(k=>control(k)).join("")+'</div><p class="form-error" role="alert"></p>'+
         '',cancel+'<button class="primary">Сохранить</button>');
-      const commitContracts=id===9?contractEditor(form,r?.source):null;
+      const commitContracts=id!==9?null:!r?contractEditor(form):agency=>{
+        const old=r.source;
+        if(old[53]!==agency[53]||old[66]!==agency[66]){
+          const rows=records(8);
+          for(const row of agencyContractRows(old,rows)){
+            row.agency=agency[53];row.agencyOffice=agency[66];
+          }
+          localStorage.setItem(storage(8),JSON.stringify(rows));
+        }
+        return true;
+      };
       const input=k=>form.querySelector('[data-field="'+k+'"]');
       for(const k of [19,50,74])if(input(k))bindField(input(k),k);
       const formAlert=form.querySelector("[role=alert]");
