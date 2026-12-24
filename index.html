@@ -426,7 +426,7 @@
     dialog:not(.drawer)::before,dialog:not(.drawer)::after {content:"";flex:0 0 24px}
     dialog:not(.drawer) .body {overflow:visible}
     dialog:not(.drawer):has(.fields) form {width:min(744px,96vw);padding-top:28px;gap:16px}
-    dialog:has(#startOffice) form {width:min(580px,96vw)}
+    dialog:has(#startOffice, footer .danger) form {width:min(580px,96vw)}
     .contract-list footer .primary svg path {fill:white}
     .contract-block .delete-soft svg path {fill:var(--blue)}
     .fields select, .fields input { min-width:0; width:100%; }
@@ -558,14 +558,13 @@
     .drawer dd { margin: 0; color: #191e24; }
     .drawer :is(dt,dd,.agency-contract-link) {font:400 16px/24px Roboto,Arial,sans-serif;letter-spacing:0}
     .drawer .agency-contract-link {padding:0;height:auto;background:none}
-    dialog.contract-list:not(.drawer) form {width:min(960px,96vw)}
-    .contract-list table {min-width:780px}
+    dialog.contract-list:not(.drawer) form {width:min(744px,96vw)}
+    .contract-list .body {padding:0}
     .contract-list tbody tr {cursor:default}
     .contract-list :is(td,th) {font:400 14px/20px Roboto,Arial,sans-serif}
     .contract-list .drawer-contracts {margin:0}
-    .contract-list .drawer-contracts h3,.agency-caption {overflow-wrap:anywhere}
-    .agency-caption {margin:0 0 16px}
-    .agency-caption ~ .contracts-edit .contract-block:first-child {margin-top:0}
+    dialog h2 {min-width:0;overflow-wrap:anywhere}
+    .fields:empty + .contracts-edit .contract-block:first-child {margin-top:0}
     .contract-block {border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
     .contract-block h3 {margin:0;font:500 18px/24px Roboto,Arial,sans-serif}
     #addContract {margin-top:16px;color:var(--blue)}
@@ -573,10 +572,6 @@
     .drawer-contracts {
       margin-top: 24px;
       min-width: 0;
-    }
-    .drawer-contracts h3 {
-      margin: 0 0 12px;
-      font: 500 18px/24px Roboto, Arial, sans-serif;
     }
     .drawer-contracts-scroll {
       max-width: 100%;
@@ -587,7 +582,9 @@
       padding: 12px 10px;
       height: auto;
     }
-    .drawer-contracts th:first-child { width: 25%; }
+    .drawer-contracts th:first-child {width:26%}
+    .drawer-contracts th:nth-child(2) {width:20%}
+    .drawer-contracts th:nth-child(3) {width:18%}
     .drawer-contracts th {
       position: static;
       transform: none;
@@ -803,7 +800,7 @@
       border-top: 1px solid #bec5cc;
     }
     #home {width:100%;max-width:1124px}
-    #home p {max-width:448px;margin:8px auto 24px;font:400 16px/24px Roboto,Arial,sans-serif}
+    #home p {max-width:100%;margin:8px auto 24px;font:400 16px/24px Roboto,Arial,sans-serif}
     #tiles {display:grid;grid-template-columns:440fr 212fr 440fr;gap:16px}
     #tiles .tile-group {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:12px;padding:12px;background:#f5f6f7;border-radius:20px;min-width:0}
     #tiles .tile-group:nth-child(2){grid-template-columns:minmax(0,1fr)}
@@ -1229,7 +1226,7 @@
       menu.innerHTML =
         '<span class="grow">Выберите справочник</span>' + icon("down");
       main.innerHTML =
-        '<div id="home"><h1>Выберите справочник</h1><p class="muted">Выберите справочник в меню сверху<br>или нажмите на плитку ниже</p><div id="tiles">' +
+        '<div id="home"><h1>Нормативно-справочная информация</h1><p class="muted">Выберите справочник в меню сверху или нажмите на плитку ниже</p><div id="tiles">' +
         tileGroups.map((group,g)=>'<div class="tile-group">'+group.map((j,k)=>{
           const [title,i]=directories[j];
           return '<button style="--accent:#'+tileColors[[0,4,6][g]+k]+'" onclick="chooseDir('+i+')"><span class="tile-icon" aria-hidden="true">'+tileIcons[j]+'</span><span>'+esc(title).replace('/','/<wbr>')+'</span></button>';
@@ -1785,7 +1782,7 @@
       if (dlg.open) dlg.close();
       dlg.className = side ? "drawer" : "";
       dlg.innerHTML =
-        '<form><section><h2 class="grow">' +
+        '<form><section><h2 class="grow" id="dialogTitle">' +
         title +
         '</h2><button class="square" type="button" aria-label="Закрыть" onclick="dlg.close()">' +
         icon("close") +
@@ -1875,23 +1872,23 @@
       const columns=spec[8].keys.filter(k=>!hidden.includes(k));
       const rows=agencyContractRows(source)
         .map(derive).sort((a,b)=>cmp(a[75],b[75]));
-      const title='<div class="drawer-contracts"><h3 id="agencyContractsTitle">'+esc(source[53])+'</h3>';
+      const title='<div class="drawer-contracts">';
       if(!rows.length)return title+'<p class="muted drawer-contracts-empty">У агентства пока нет договоров</p></div>';
-      return title+'<div class="drawer-contracts-scroll" role="region" aria-labelledby="agencyContractsTitle" tabindex="0">'+
-        '<table aria-labelledby="agencyContractsTitle"><thead><tr>'+
+      return title+'<div class="drawer-contracts-scroll" role="region" aria-labelledby="dialogTitle" tabindex="0">'+
+        '<table aria-labelledby="dialogTitle"><thead><tr>'+
         columns.map(k=>'<th scope="col">'+esc(labels[k])+'</th>').join("")+'</tr></thead><tbody>'+
         rows.map(a=>'<tr>'+columns.map(k=>'<td>'+esc(a[k]||"—")+'</td>').join("")+'</tr>').join("")+
         '</tbody></table></div></div>';
     }
     function contractList(r){
-      const f=modal("Договоры",agencyContracts(r.source),
+      const f=modal("Договоры «"+esc(r.source[53])+"»",agencyContracts(r.source),
         '<button type="button" class="soft">Закрыть</button><button type="button" class="primary">'+icon("edit")+'Редактировать</button>');
       dlg.classList.add("contract-list");
       f.querySelector("footer .soft").onclick=()=>dlg.close();
       f.querySelector("footer .primary").onclick=()=>editContracts(r);
     }
     function editContracts(r){
-      const f=modal("Редактировать договоры",'<p class="agency-caption">'+esc(r.source[53])+'</p><div class="fields"></div>',
+      const f=modal("Редактировать договоры «"+esc(r.source[53])+"»",'<div class="fields"></div>',
         '<button type="button" class="soft">Отмена</button><button class="primary">Сохранить</button>');
       const commit=contractEditor(f,r.source);
       f.querySelector("footer .soft").onclick=()=>contractList(r);
