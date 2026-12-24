@@ -1438,6 +1438,19 @@
       table.tHead.style.setProperty("--header-offset", offset + "px");
     }
     window.addEventListener("scroll", pinHeader, {passive:true});
+    const columnWidths = {
+      3:360, 4:320, 7:320, 9:360, 11:360, 13:360, 16:360, 18:360,
+      20:320, 22:360, 24:384, 25:340, 26:360, 27:500, 28:400, 30:360,
+      31:360, 38:360, 41:300, 42:360, 44:420, 53:360, 56:480, 66:360, 76:360,
+      // Keep the remaining width for the flexible name column unchanged.
+      70:148, 72:148, 73:360, 74:184
+    };
+    function columnWidth(k) {
+      if(columnWidths[k])return columnWidths[k];
+      if(id===6 && routePairs.includes(k))return 300;
+      if([2,5,8,10,12,15,17,19,29,32,33,39,47,48].includes(k))return 148;
+      return labels[k].length>23?265:210;
+    }
     function render() {
       const query = $("#search").value.trim().toLowerCase();
       all = matching(rules,logic)
@@ -1475,7 +1488,7 @@
         chips.append(chip);
       });
       let vp = $("#viewport"),
-        widths=cols.map(k=>id===6 && routePairs.includes(k)?300:[2,5,8,10,12,15,17,19,29,32,33,39,47,48].includes(k)?148:labels[k].length>23?265:210),
+        widths=cols.map(columnWidth),
         w =
           widths.reduce((x, y) => x + y, 0) +
           (bulk ? 56 : 0) +
