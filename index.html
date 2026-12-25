@@ -1066,7 +1066,7 @@
     function project(a,branch) {
       derive(a,id===10 && typeof branch==="object"?branch:null);
       if(id===3)a[76]=regionName(a.office||"75");
-      const row = keys.map(k => id===9&&k===66?a[67]:id === 6 && routePairs.includes(k)
+      const row = keys.map(k => id===9&&k===66?a[67]:k===36?regionName(a[k],4):id === 6 && routePairs.includes(k)
         ? routeLabel(k, a[k]) : a[k] || "—");
       row.source = a;
       return row;
@@ -1075,10 +1075,15 @@
     function selectOptions(values,value,empty=false){
       return (empty?'<option value="">Выберите значение</option>':'')+[...new Set(values)].map(v=>'<option '+(String(v)===String(value)?'selected':'')+'>'+esc(String(v))+'</option>').join("");
     }
+    function officeOptions(selected=""){
+      return records(0).sort((a,b)=>a[3].localeCompare(b[3],"ru")).map(x=>
+        '<option value="'+esc(x[2])+'"'+(x[2]===selected?' selected':'')+'>'+esc(x[3])+'</option>'
+      ).join("");
+    }
     function contextBar(){
       let out="";
       function pick(title,k,values,v){out+='<label style="display:flex;align-items:center;gap:12px">'+title+'<select id="'+k+'">'+selectOptions(values,v)+'</select></label>'}
-      if([6,9].includes(id))pick("УФПС","office",records(0).map(x=>x[2]+" · "+x[3]),office+" · "+regionName(office));
+      if([6,9].includes(id))out+='<label style="display:flex;align-items:center;gap:12px">УФПС<select id="office">'+officeOptions(office)+'</select></label>';
       if(id===6)pick("Режим просмотра","mode",["Внутрирегиональные","Межрегиональные РФ"],inter?"Межрегиональные РФ":"Внутрирегиональные");
       return out?'<section style="gap:24px;flex-wrap:wrap">'+out+'</section>':"";
     }
@@ -1238,15 +1243,15 @@
       if(![6,9].includes(i))return openDir(i);
       toggleMenu(false);
       const form=modal("Выберите УФПС",'<div class="fields"><label><span>УФПС</span><select required id="startOffice">'+
-        selectOptions(records(0).map(x=>x[2]+" · "+x[3]),"",true)+'</select></label></div>',
+        '<option value="">Выберите значение</option>'+officeOptions()+'</select></label></div>',
         cancel+'<button class="primary">Показать</button>');
-      form.onsubmit=e=>{e.preventDefault();office=$("#startOffice").value.split(" · ")[0];dlg.close();openDir(i)};
+      form.onsubmit=e=>{e.preventDefault();office=$("#startOffice").value;dlg.close();openDir(i)};
     }
     function openDir(i) {
       id = i;
       name=spec[i].name;
       const active=i===6?routeKeys(inter):i===3?[...spec[i].keys,76]:i===9?spec[i].keys.filter(k=>k!==67):spec[i].keys;
-      cols=active.filter(k=>!hidden.includes(k)&&k!==29);
+      cols=active.filter(k=>!hidden.includes(k)&&![12,17,29].includes(k));
       keys=[...cols,...active.filter(k=>!cols.includes(k))];
       fields=cols.map(k=>labels[k]);
       loadRows();
@@ -1281,7 +1286,7 @@
       $("#filter").onclick = filters;
       if(!i)main.querySelector("button.primary").remove();
       for(let el of main.querySelectorAll("section select"))el.onchange=()=>{
-        if(el.id==="office")office=el.value.split(" · ")[0];
+        if(el.id==="office")office=el.value;
         if(el.id==="mode")inter=el.selectedIndex===1;
         openDir(i);
       };
@@ -1458,7 +1463,8 @@
       3:360, 4:320, 7:320, 9:360, 11:360, 13:360, 16:360, 18:360,
       19:132, 20:240, 21:120, 22:240, 23:150, 24:240, 25:240,
       26:360, 27:500, 28:400, 30:360,
-      31:360, 38:360, 41:300, 42:360, 44:420, 53:360, 56:480, 66:360, 76:360,
+      31:240, 32:120, 33:100, 34:340, 38:360, 41:300, 42:360,
+      44:280, 45:280, 46:280, 53:280, 56:480, 58:168, 59:168, 66:320, 68:148, 76:360,
       // Keep the remaining width for the flexible name column unchanged.
       70:148, 72:148, 73:360, 74:184
     };
@@ -1539,7 +1545,7 @@
               '" aria-sort="' + (j === sort ? (dir === 1 ? "ascending" : "descending") : "none") + '" class="' +
               (populationColumn(j) ? "population" : fields.length>5 && !j ? "pin" : "") +
               '" style="width:' +
-              (j === (fields.length===1?0:1) ? "auto" : widths[j] + "px") +
+              (id===7 || j === (fields.length===1?0:1) ? "auto" : widths[j] + "px") +
               '"><span class="sort-label">' +
               f +
               "</span></th>",
@@ -2183,6 +2189,7 @@
         let html='<label><span>'+esc(label)+(required?' <span class="required">*</span>':'')+'</span>';
         if(items){
           let list=[...items];if(value&&!list.includes(value))list.push(value);
+          if(k===66)list.sort((x,y)=>regionName(x).localeCompare(regionName(y),"ru"));
           if (byName || (id === 6 && routePairs.includes(k))) {
             const options = list.map(code =>
               '<option value="' + esc(code) + '"' + (code === value ? ' selected' : '') + '>' +
@@ -2201,7 +2208,7 @@
       }
       let extra=id===3?control("office","УФПС",records(0).map(x=>x[2])):"";
       let form=modal(r?"Редактировать запись":"Добавить запись",'<div class="fields">'+extra+
-        (id===8?[75,49,50,51,52]:keys.filter(k=>![68,76,9,30,67].includes(k))).map(k=>control(k)).join("")+'</div><p class="form-error" role="alert"></p>'+
+        (id===8?[75,49,50,51,52]:keys.filter(k=>![68,76,9,30,67].includes(k)&&!(r&&[10,12,15,17].includes(k)))).map(k=>control(k)).join("")+'</div><p class="form-error" role="alert"></p>'+
         '',cancel+'<button class="primary">Сохранить</button>');
       const commitContracts=id!==9?null:!r?contractEditor(form):agency=>{
         const old=r.source;
