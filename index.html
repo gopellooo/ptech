@@ -1094,7 +1094,7 @@
     function contextBar(){
       let out="";
       function pick(title,k,values,v){out+='<label style="display:flex;align-items:center;gap:12px">'+title+'<select id="'+k+'">'+selectOptions(values,v)+'</select></label>'}
-      if([6,9].includes(id))out+='<label style="display:flex;align-items:center;gap:12px">УФПС<select id="office">'+officeOptions(office)+'</select></label>';
+      if([6,9].includes(id))out+='<select id="office" aria-label="УФПС">'+officeOptions(office)+'</select>';
       if(id===6)out+='<div class="route-mode"><span id="mode-label">Режим<br>просмотра</span>'+
         '<div id="mode" role="group" aria-labelledby="mode-label">'+
         ["Внутрирегиональные","Межрегиональные РФ"].map((label,j)=>
