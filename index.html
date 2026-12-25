@@ -1247,7 +1247,7 @@
       menu.innerHTML =
         '<span class="grow">Выберите справочник</span>' + icon("down");
       main.innerHTML =
-        '<div id="home"><h1>Нормативно-справочная информация</h1><p class="muted">Выберите справочник в меню сверху или нажмите на плитку ниже</p><div id="tiles">' +
+        '<div id="home"><h1>Нормативно-справочная информация</h1><p class="muted">Нажмите на плитку ниже или выберите справочник в меню сверху</p><div id="tiles">' +
         tileGroups.map((group,g)=>'<div class="tile-group">'+group.map((j,k)=>{
           const [title,i]=directories[j];
           return '<button style="--accent:#'+tileColors[[0,4,6][g]+k]+'" onclick="chooseDir('+i+')"><span class="tile-icon" aria-hidden="true">'+tileIcons[j]+'</span><span>'+esc(title).replace('/','/<wbr>')+'</span></button>';
@@ -1287,13 +1287,14 @@
         name +
         '</h1><small id="count"></small></div><button class="primary" onclick="edit()">' +
         icon("add") +
-        'Добавить запись</button></section><section id="filter-toolbar"><div class="grow search">' +
+        'Добавить запись</button></section>' +
+        contextBar() +
+        '<section id="filter-toolbar"><div class="grow search">' +
         icon("search") +
         '<input id="search" type="search" placeholder="Поиск по всем столбцам" aria-label="Поиск по всем столбцам"><button class="square" id="clearSearch" aria-label="Очистить поиск">' +
         icon("close") + '</button></div><button class="soft" id="filter">' +
         icon("filter") +
         'Фильтры</button></section>' +
-        contextBar() +
         '<div class="chips"></div><div id="top-scroll" hidden><div></div></div><div class="table-area"><div id="viewport"></div></div><footer id="pages"></footer>';
       if(i===8)$("#toAgencies").onclick=()=>openDir(9);
       $("#search").oninput = reset;
