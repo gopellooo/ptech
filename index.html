@@ -974,6 +974,7 @@
   }
   .ds-list button[role=option]:focus-visible {outline-offset:-2px}
     .route-mode {display:flex;align-items:center;gap:12px}
+    #mode-label {color:var(--muted);font:inherit;line-height:20px}
     #mode {display:flex;gap:3px;padding:3px;background:#ebedf0;border-radius:8px}
     #mode button {height:34px;padding:0 12px;border-radius:5px;background:transparent;color:var(--muted);font:400 16px/24px Roboto,Arial,sans-serif;letter-spacing:normal}
     #mode button:first-child {min-width:186px}
@@ -1093,7 +1094,7 @@
       let out="";
       function pick(title,k,values,v){out+='<label style="display:flex;align-items:center;gap:12px">'+title+'<select id="'+k+'">'+selectOptions(values,v)+'</select></label>'}
       if([6,9].includes(id))out+='<label style="display:flex;align-items:center;gap:12px">УФПС<select id="office">'+officeOptions(office)+'</select></label>';
-      if(id===6)out+='<div class="route-mode"><span id="mode-label">Режим просмотра</span>'+
+      if(id===6)out+='<div class="route-mode"><span id="mode-label">Режим<br>просмотра</span>'+
         '<div id="mode" role="group" aria-labelledby="mode-label">'+
         ["Внутрирегиональные","Межрегиональные РФ"].map((label,j)=>
           '<button type="button" aria-pressed="'+(inter===(j===1))+'">'+label+'</button>'
