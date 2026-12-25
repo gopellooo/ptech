@@ -973,6 +973,14 @@
     background:#c2e1ff;
   }
   .ds-list button[role=option]:focus-visible {outline-offset:-2px}
+    .route-mode {display:flex;align-items:center;gap:12px}
+    #mode {display:flex;gap:3px;padding:3px;background:#ebedf0;border-radius:8px}
+    #mode button {height:34px;padding:0 12px;border-radius:5px;background:transparent;color:var(--muted);font:400 16px/24px Roboto,Arial,sans-serif;letter-spacing:normal}
+    #mode button:first-child {min-width:186px}
+    #mode button:last-child {min-width:194px}
+    #mode button:hover {color:#191e24}
+    #mode button[aria-pressed=true] {background:white;color:#191e24;box-shadow:0 2px 4px #20262c1a,0 0 2px #20262c14}
+    .inter-routes tr > :nth-child(9) {padding-inline:8px}
   </style>
 </head>
 <body>
@@ -1021,6 +1029,7 @@
     );
     function routeLabel(key, code) {
       if (!code || code === "—") return "—";
+      if (key === 42) return regionName(code);
       const title = key === 34
         ? records(6).find(row => row[32] === code)?.[31]
         : regionName(code, 4);
@@ -1084,7 +1093,11 @@
       let out="";
       function pick(title,k,values,v){out+='<label style="display:flex;align-items:center;gap:12px">'+title+'<select id="'+k+'">'+selectOptions(values,v)+'</select></label>'}
       if([6,9].includes(id))out+='<label style="display:flex;align-items:center;gap:12px">УФПС<select id="office">'+officeOptions(office)+'</select></label>';
-      if(id===6)pick("Режим просмотра","mode",["Внутрирегиональные","Межрегиональные РФ"],inter?"Межрегиональные РФ":"Внутрирегиональные");
+      if(id===6)out+='<div class="route-mode"><span id="mode-label">Режим просмотра</span>'+
+        '<div id="mode" role="group" aria-labelledby="mode-label">'+
+        ["Внутрирегиональные","Межрегиональные РФ"].map((label,j)=>
+          '<button type="button" aria-pressed="'+(inter===(j===1))+'">'+label+'</button>'
+        ).join("")+'</div></div>';
       return out?'<section style="gap:24px;flex-wrap:wrap">'+out+'</section>':"";
     }
     const years=()=>[2024,2025,2026,2027,2028].map(String);
@@ -1285,9 +1298,16 @@
       $("#clearSearch").onclick = () => clearQuery(false);
       $("#filter").onclick = filters;
       if(!i)main.querySelector("button.primary").remove();
+      if(i===6)$("#mode").querySelectorAll("button").forEach((button,j)=>{
+        button.onclick=()=>{
+          if(inter===(j===1))return;
+          inter=j===1;
+          openDir(i);
+          $("#mode button[aria-pressed=true]").focus({preventScroll:true});
+        };
+      });
       for(let el of main.querySelectorAll("section select"))el.onchange=()=>{
         if(el.id==="office")office=el.value;
-        if(el.id==="mode")inter=el.selectedIndex===1;
         openDir(i);
       };
       render();
@@ -1463,7 +1483,7 @@
       3:360, 4:320, 7:320, 9:360, 11:360, 13:360, 16:360, 18:360,
       19:132, 20:240, 21:120, 22:240, 23:150, 24:240, 25:240,
       26:360, 27:500, 28:400, 30:360,
-      31:240, 32:120, 33:100, 34:340, 38:360, 41:300, 42:360,
+      31:240, 32:120, 33:100, 34:340, 38:360, 41:284, 42:360,
       44:280, 45:280, 46:280, 53:280, 56:480, 58:168, 59:168, 66:320, 68:148, 76:360,
       // Keep the remaining width for the flexible name column unchanged.
       70:148, 72:148, 73:360, 74:184
@@ -1531,7 +1551,7 @@
           104;
       const contractRows=id===9?records(8):[];
       vp.innerHTML =
-        '<table'+(id===9?' class="agency-table"':'')+' style="min-width:' +
+        '<table'+(id===9?' class="agency-table"':id===6&&inter?' class="inter-routes"':'')+' style="min-width:' +
         w +
         'px"><thead><tr>' +
         (bulk
@@ -2189,7 +2209,7 @@
         let html='<label><span>'+esc(label)+(required?' <span class="required">*</span>':'')+'</span>';
         if(items){
           let list=[...items];if(value&&!list.includes(value))list.push(value);
-          if(k===66)list.sort((x,y)=>regionName(x).localeCompare(regionName(y),"ru"));
+          if(k===66||k===42)list.sort((x,y)=>regionName(x).localeCompare(regionName(y),"ru"));
           if (byName || (id === 6 && routePairs.includes(k))) {
             const options = list.map(code =>
               '<option value="' + esc(code) + '"' + (code === value ? ' selected' : '') + '>' +
