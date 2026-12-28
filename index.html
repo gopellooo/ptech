@@ -2199,14 +2199,14 @@
       if(id===3)a.office ||= "75";
       if(id===8){a.agency=agencyScope;a.agencyOffice=agencyOffice;}
       function control(k,label=labels[k],items=choicesFor(k,a)){
-        const byName=["office",8,29,66].includes(k);
-        if(byName)label=k===8?"Головное УФПС":id===5?"Наименование УФПС":"Название УФПС";
+        const byName=["office",8,12,17,29,66].includes(k);
+        if(byName)label=k===8?"Головное УФПС":[1,2,5].includes(id)?"Наименование УФПС":"Название УФПС";
         const value=a[k]==="—"?"":a[k]||"",locked=k!==75&&ro.includes(k),required=k!=="agency"&&!opts.includes(k)&&!locked;
         let attr=' data-field="'+k+'" '+(required?'required ':'')+(locked?'readonly ':'');
         let html='<label><span>'+esc(label)+(required?' <span class="required">*</span>':'')+'</span>';
         if(items){
           let list=[...items];if(value&&!list.includes(value))list.push(value);
-          if(k===66||k===42)list.sort((x,y)=>regionName(x).localeCompare(regionName(y),"ru"));
+          if([12,17,42,66].includes(k))list.sort((x,y)=>regionName(x).localeCompare(regionName(y),"ru"));
           if (byName || (id === 6 && routePairs.includes(k))) {
             const options = list.map(code =>
               '<option value="' + esc(code) + '"' + (code === value ? ' selected' : '') + '>' +
@@ -2223,9 +2223,13 @@
         if(fieldLimit[k])attr+=' maxlength="'+fieldLimit[k]+'" ';
         return html+'<input '+attr+'type="'+type+'" '+num+' value="'+esc(val)+'" placeholder="'+(locked?'—':'Введите значение')+'"'+(k===27?' data-suggestions role="combobox" aria-expanded="false" autocomplete="off"':'')+'></label>';
       }
+      const formKeys=id===1 ? [11,r?13:12,14]
+        : id===2 ? [16,r?18:17]
+        : id===8 ? [75,49,50,51,52]
+        : keys.filter(k=>![68,76,9,30,67].includes(k));
       let extra=id===3?control("office","УФПС",records(0).map(x=>x[2])):"";
       let form=modal(r?"Редактировать запись":"Добавить запись",'<div class="fields">'+extra+
-        (id===8?[75,49,50,51,52]:keys.filter(k=>![68,76,9,30,67].includes(k)&&!(r&&[10,12,15,17].includes(k)))).map(k=>control(k)).join("")+'</div><p class="form-error" role="alert"></p>'+
+        formKeys.map(k=>control(k)).join("")+'</div><p class="form-error" role="alert"></p>'+
         '',cancel+'<button class="primary">Сохранить</button>');
       const commitContracts=id!==9?null:!r?contractEditor(form):agency=>{
         const old=r.source;
