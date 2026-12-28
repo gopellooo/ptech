@@ -979,7 +979,6 @@
     .inter-routes tr > :nth-child(9) {padding-inline:8px}
     .route-add {position:relative}
     #add-options {position:absolute;right:0;top:calc(100% + 8px);z-index:10;width:250px}
-    .route-add .primary svg:last-child {width:18px}
     #batch-info {margin:0 0 16px}
     #batch-result {margin:16px 0 0}
   </style>
@@ -1746,7 +1745,7 @@
       sync();
     }
     function routeAddMenu(){
-      return '<div class="route-add"><button class="primary" aria-expanded="false" aria-controls="add-options" onclick="toggleAdd()">'+icon("add")+'Добавить запись'+icon("down")+'</button>'+
+      return '<div class="route-add"><button class="primary" aria-expanded="false" aria-controls="add-options" onclick="toggleAdd()">'+icon("add")+'Добавить запись</button>'+
         '<div class="ds-list" id="add-options" hidden><button role="option" onclick="toggleAdd(false);edit()">Одну запись</button>'+
         '<button role="option" onclick="toggleAdd(false);batchRoutes(true)">Групповое добавление</button></div></div>';
     }
