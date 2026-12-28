@@ -981,7 +981,10 @@
     .route-add {position:relative}
     #add-options {position:absolute;right:0;top:calc(100% + 8px);z-index:10;width:250px}
     #batch-info {margin:0 0 16px}
-    #batch-result {margin:16px 0 0}
+    button.primary:disabled {background:#bec5cc;color:#e1e5e8;opacity:1;border-radius:5px;cursor:not-allowed}
+    #batch-result {margin:16px 0 0;white-space:pre-line}
+    .batch-update {display:flex;align-items:center;gap:10px;margin-top:20px;cursor:pointer;color:#191e24;font:400 16px/24px Roboto,Arial,sans-serif}
+    .batch-update input {width:20px;height:20px;flex:none;margin:0}
   </style>
 </head>
 <body>
@@ -1777,24 +1780,27 @@
         '<div class="fields">'+(add?field("Название УФПС",42,officeOptions()):"")+
         field("Направление",41,selectOptions(choicesFor(41,{})))+
         field("Магистральная перевозка (тарифный пояс)",40,selectOptions(choicesFor(40,{})))+
-        '</div><p class="muted" id="batch-result" aria-live="polite"></p>',
-        cancel+'<button class="primary">'+(add?'Добавить':'Сохранить')+'</button>');
+        '</div>'+(add?'<label class="batch-update"><input type="checkbox" name="overwrite" checked>Обновить существующие записи</label>':'')+
+        '<p class="muted" id="batch-result" aria-live="polite"></p>',
+        cancel+'<button class="primary">'+(add?'Применить':'Сохранить')+'</button>');
       const value=k=>form.elements.namedItem(String(k)).value;
       const result=$("#batch-result"),submit=form.querySelector("footer .primary");
       const signature=r=>JSON.stringify([r[32],r[33]||"—"]);
       function preview(){
-        if(!add)return [];
-        const seen=new Set(db.map(row=>signature(row.source)));
+        if(!add)return;
+        const overwrite=form.elements.overwrite.checked;
         const source=value(42)?records(6,value(42),false):[];
-        const pending=source.filter(row=>{
-          const k=signature(row);
-          if(seen.has(k))return false;
-          seen.add(k);return true;
-        });
-        result.textContent=value(42)?"К добавлению · "+pending.length+" из "+source.length+
-          ". Совпадения по коду и литере пропускаются.":"Выберите УФПС, чтобы увидеть количество трактовок.";
-        submit.disabled=!!value(42)&&!pending.length;
-        return pending;
+        const incoming=new Map(source.map(row=>[signature(row),row]));
+        const existing=new Set(db.map(row=>signature(row.source)));
+        const pending=[...incoming.values()].filter(row=>!existing.has(signature(row)));
+        const changed=new Set(db.filter(row=>overwrite && incoming.has(signature(row.source)) &&
+          [40,41].some(k=>row.source[k]!==value(k))));
+        result.textContent=!value(42)?"Выберите УФПС, чтобы увидеть количество трактовок.":
+          "Будет добавлено · "+pending.length+"\nБудет обновлено · "+changed.size+"\n"+
+          (overwrite?"У совпадающих трактовок заменятся направление и тарифный пояс, включая настроенные вручную.":
+            "Существующие трактовки сохранят свои настройки.");
+        submit.disabled=!!value(42)&&!pending.length&&!changed.size;
+        return {pending,changed};
       }
       form.onchange=preview;preview();
       form.onsubmit=e=>{
@@ -1803,11 +1809,12 @@
         for(const k of [40,41])if(value(k))updates[k]=value(k);
         if(!Object.keys(updates).length)return fieldError(form.elements.namedItem("41"),"Выберите направление или тарифный пояс");
         if(add){
-          const rows=preview();
-          if(!rows.length)return;
-          db.push(...rows.map(row=>project({...row,...updates,42:value(42)})));
+          const {pending,changed}=preview();
+          if(!pending.length&&!changed.size)return;
+          db=db.map(row=>changed.has(row)?project({...row.source,...updates}):row);
+          db.push(...pending.map(row=>project({...row,...updates,42:value(42)})));
           rules=[];$("#search").value="";page=1;
-          save("Добавлено записей · "+rows.length);
+          save("Добавлено · "+pending.length+". Обновлено · "+changed.size);
         }else{
           db=db.map(row=>selected.has(row)?project({...row.source,...updates}):row);
           save("Изменено записей · "+selected.size);
