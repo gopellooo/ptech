@@ -172,6 +172,12 @@
     }
     td.ops {
       padding: 8px 20px 7px 0;
+      text-align: right;
+    }
+    td.ops button:only-child:is(:hover, :focus-visible)::after {
+      left: auto;
+      right: 0;
+      transform: none;
     }
     td.ops button + button {
       margin-left: 4px;
