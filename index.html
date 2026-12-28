@@ -977,6 +977,11 @@
     #mode button:hover {color:#191e24}
     #mode button[aria-pressed=true] {background:white;color:#191e24;box-shadow:0 2px 4px #20262c1a,0 0 2px #20262c14}
     .inter-routes tr > :nth-child(9) {padding-inline:8px}
+    .route-add {position:relative}
+    #add-options {position:absolute;right:0;top:calc(100% + 8px);z-index:10;width:250px}
+    .route-add .primary svg:last-child {width:18px}
+    #batch-info {margin:0 0 16px}
+    #batch-result {margin:16px 0 0}
   </style>
 </head>
 <body>
@@ -1192,7 +1197,7 @@
       menu.setAttribute("aria-expanded", String(show));
       pop.hidden = true;
       if (show) {
-        choices.innerHTML = directories
+        choices.innerHTML = directories.slice().sort(([a],[b])=>a.localeCompare(b,"ru"))
           .map(
             ([n,i]) =>
               '<button class="' +
@@ -1204,7 +1209,7 @@
               "</button>",
           )
           .join("");
-        choices.children[Math.max(0,directories.findIndex(([,i])=>i===(id===8?9:id)))].focus({ preventScroll: true });
+        choices.children[Math.max(0,[...choices.children].findIndex(el=>el.classList.contains("current")))].focus({ preventScroll: true });
       }
     }
     menu.onclick = () => toggleMenu(choices.hidden);
@@ -1264,7 +1269,7 @@
       keys=[...cols,...active.filter(k=>!cols.includes(k))];
       fields=cols.map(k=>labels[k]);
       loadRows();
-      bulk=i===6||i===10;
+      bulk=(i===6&&inter)||i===10;
       logic = "all";
       selected.clear();
       rules = [];
@@ -1279,9 +1284,9 @@
         (i===8?'<section><button class="soft" id="toAgencies">‹ К агентствам</button><span class="muted">'+esc(agencyScope)+'</span></section>':'')+
         '<section><div class="grow"><h1>' +
         name +
-        '</h1><small id="count"></small></div><button class="primary" onclick="edit()">' +
-        icon("add") +
-        'Добавить запись</button></section>' +
+        '</h1><small id="count"></small></div>'+(i===6&&inter?routeAddMenu():
+        '<button class="primary" onclick="edit()">'+icon("add")+
+        'Добавить запись</button>')+'</section>'+
         contextBar() +
         '<section id="filter-toolbar"><div class="grow search">' +
         icon("search") +
@@ -1607,7 +1612,9 @@
           : "");
       vp.scrollTop = 0;
       const area = vp.parentElement, table = vp.querySelector("table");
-      const pinned = table.querySelector("th.pin"), actions = table.querySelector("th.ops");
+        const pins=id===6?[...table.querySelectorAll("thead th")].slice(0,bulk?3:2):[...table.querySelectorAll("th.pin")];
+        if(id===6)for(const tr of table.rows)for(let j=0;j<pins.length;j++)tr.cells[j].classList.add("pin");
+        const pinned=pins.length,actions=table.querySelector("th.ops");
       const topScroll=$("#top-scroll");
       topScroll.onscroll=()=>{if(vp.scrollLeft!==topScroll.scrollLeft)vp.scrollLeft=topScroll.scrollLeft};
       vp.onscroll = () => {
@@ -1621,7 +1628,12 @@
         topScroll.firstElementChild.style.width=vp.scrollWidth+"px";
         pinHeader();
         area.style.setProperty("--visible-height", Math.min(vp.clientHeight, table.offsetHeight) + "px");
-        area.style.setProperty("--pinned-width", (pinned?.offsetWidth || 0) + "px");
+        let offset=0;
+        pins.forEach((cell,j)=>{
+          if(id===6)for(const tr of table.rows)tr.cells[j].style.left=offset+"px";
+          offset+=cell.offsetWidth;
+        });
+        area.style.setProperty("--pinned-width",offset+"px");
         area.style.setProperty("--actions-start", (vp.clientWidth - (actions?.offsetWidth || 0)) + "px");
         vp.onscroll();
       }
@@ -1733,6 +1745,75 @@
             "</select>";
       sync();
     }
+    function routeAddMenu(){
+      return '<div class="route-add"><button class="primary" aria-expanded="false" aria-controls="add-options" onclick="toggleAdd()">'+icon("add")+'Добавить запись'+icon("down")+'</button>'+
+        '<div class="ds-list" id="add-options" hidden><button role="option" onclick="toggleAdd(false);edit()">Одну запись</button>'+
+        '<button role="option" onclick="toggleAdd(false);batchRoutes(true)">Групповое добавление</button></div></div>';
+    }
+    function toggleAdd(show){
+      const list=$("#add-options");
+      if(!list)return;
+      list.hidden=!(show??list.hidden);
+      list.previousElementSibling.setAttribute("aria-expanded",String(!list.hidden));
+    }
+    document.addEventListener("click",e=>{if(!e.target.closest(".route-add"))toggleAdd(false)});
+    document.addEventListener("keydown",e=>{
+      const list=$("#add-options:not([hidden])");
+      if(!list)return;
+      if(e.key==="Escape"){toggleAdd(false);list.previousElementSibling.focus()}
+      if(["ArrowDown","ArrowUp"].includes(e.key)){
+        e.preventDefault();
+        const j=[...list.children].indexOf(document.activeElement);
+        list.children[j<0?(e.key==="ArrowDown"?0:1):1-j].focus();
+      }
+    });
+    function batchRoutes(add){
+      if(id!==6||!inter||(!add&&!selected.size))return;
+      const field=(title,key,options)=>'<label><span>'+title+(add?' <span class="required">*</span>':'')+
+        '</span><select name="'+key+'" '+(add?'required':'')+'><option value="">'+
+        (add?'Выберите значение':'Не изменять')+'</option>'+options+'</select></label>';
+      const form=modal(add?"Групповое добавление":"Групповое редактирование",
+        (add?"":'<p id="batch-info">Выбрано записей · '+selected.size+'</p>')+
+        '<div class="fields">'+(add?field("Название УФПС",42,officeOptions()):"")+
+        field("Направление",41,selectOptions(choicesFor(41,{})))+
+        field("Магистральная перевозка (тарифный пояс)",40,selectOptions(choicesFor(40,{})))+
+        '</div><p class="muted" id="batch-result" aria-live="polite"></p>',
+        cancel+'<button class="primary">'+(add?'Добавить':'Сохранить')+'</button>');
+      const value=k=>form.elements.namedItem(String(k)).value;
+      const result=$("#batch-result"),submit=form.querySelector("footer .primary");
+      const signature=r=>JSON.stringify([r[32],r[33]||"—"]);
+      function preview(){
+        if(!add)return [];
+        const seen=new Set(db.map(row=>signature(row.source)));
+        const source=value(42)?records(6,value(42),false):[];
+        const pending=source.filter(row=>{
+          const k=signature(row);
+          if(seen.has(k))return false;
+          seen.add(k);return true;
+        });
+        result.textContent=value(42)?"К добавлению · "+pending.length+" из "+source.length+
+          ". Совпадения по коду и литере пропускаются.":"Выберите УФПС, чтобы увидеть количество трактовок.";
+        submit.disabled=!!value(42)&&!pending.length;
+        return pending;
+      }
+      form.onchange=preview;preview();
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const updates={};
+        for(const k of [40,41])if(value(k))updates[k]=value(k);
+        if(!Object.keys(updates).length)return fieldError(form.elements.namedItem("41"),"Выберите направление или тарифный пояс");
+        if(add){
+          const rows=preview();
+          if(!rows.length)return;
+          db.push(...rows.map(row=>project({...row,...updates,42:value(42)})));
+          rules=[];$("#search").value="";page=1;
+          save("Добавлено записей · "+rows.length);
+        }else{
+          db=db.map(row=>selected.has(row)?project({...row.source,...updates}):row);
+          save("Изменено записей · "+selected.size);
+        }
+      };
+    }
     function sync() {
       bar.hidden = !selected.size;
       if (!bulk) return;
@@ -1748,14 +1829,16 @@
       bar.innerHTML =
         '<span class="grow">Выбрано записей　' +
         selected.size +
-        '</span><button onclick="selected.clear();sync()">Снять выбор</button><button class="danger" onclick="removeRows([...selected])">Удалить</button>';
+        '</span><button onclick="selected.clear();sync()">Снять выбор</button>'+
+        (id===6?'<button class="primary" onclick="batchRoutes(false)">Редактировать</button>':
+        '<button class="danger" onclick="removeRows([...selected])">Удалить</button>');
     }
     let nextErrorId=0;
     const fieldErrors=new WeakMap();
     function invalidMessage(el){
       if(el.validity.valueMissing || (el.required && !el.value.trim()))return "Заполните это поле";
       if(el.validity.typeMismatch && el.type==="email")return "Введите корректный адрес электронной почты";
-      if(el.validity.patternMismatch && el.maxLength===6)return "Введите до 6 цифр";
+      if(el.validity.patternMismatch && el.dataset.field==="19")return "Введите 6 цифр";
       if(el.validity.patternMismatch && el.inputMode==="numeric")return "Введите только цифры";
       return el.validationMessage;
     }
@@ -1961,6 +2044,7 @@
         case 28:return col(4,26);
         case 34:return col(6,32).filter(x=>x!==a[32]);
         case 39:return col(0,2).map((_,j)=>String(j+1));
+        case 40:return [...new Set(seed.map(row=>row[40]))];
         case 41:return col(5,27);
         case 46:return ["XML","CSV","TXT"];
         case 47:return years();
@@ -2076,8 +2160,8 @@
       if(k!==19)return;
       el.maxLength=6;
       el.inputMode="numeric";
-      el.pattern="[0-9]{1,6}";
-      el.placeholder="До 6 цифр";
+      el.pattern=el.dataset.field==="19"?"[0-9]{6}":"[0-9]{1,6}";
+      el.placeholder=el.dataset.field==="19"?"6 цифр":"До 6 цифр";
       el.oninput=()=>{
         const v=el.value.replace(/[^0-9]/g,"").slice(0,6);
         if(el.value!==v)el.value=v;
@@ -2297,7 +2381,7 @@
       };
     }
     function removeRows(arr) {
-      if(!id)return;
+      if(!id||(id===6&&arr.length!==1))return;
       let form = modal(
         arr.length === 1 ? "Удалить запись?" : "Удалить выбранные записи?",
         "<p>" +
