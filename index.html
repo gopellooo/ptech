@@ -1040,8 +1040,57 @@
       return title && title !== "—" ? code + " — " + title : code;
     }
     const storage=(i,u=office,m=inter)=>"ptech.v3."+i+([6,9].includes(i)?"."+u:"")+(i===6?(m?".rf":".local"):"");
+    // Demo destinations, keyed by the prototype's UFPS identifiers.
+    const demoCities={
+      75:["Ярославль","Рыбинск","Ростов Великий","Углич","Мышкин","Данилов","Тутаев","Переславль-Залесский"],
+      76:["Кострома","Галич","Буй","Нерехта","Шарья","Мантурово","Волгореченск","Солигалич"],
+      77:["Иваново","Кинешма","Шуя","Плёс","Фурманов","Вичуга","Тейково","Юрьевец"],
+      78:["Вологда","Череповец","Сокол","Великий Устюг","Белозерск","Тотьма","Вытегра","Грязовец"],
+      79:["Тверь","Ржев","Торжок","Конаково","Кимры","Бежецк","Осташков","Вышний Волочёк"],
+      80:["Балашиха","Подольск","Химки","Мытищи","Коломна","Люберцы","Серпухов","Дмитров"],
+      81:["Тула","Новомосковск","Алексин","Ефремов","Узловая","Щёкино","Донской","Белёв"],
+      82:["Владимир","Муром","Ковров","Суздаль","Александров","Гусь-Хрустальный","Вязники","Юрьев-Польский"]
+    };
+    function demoRoute(u,j){
+      const code=n=>String((u==="75"?321000:Number(u)*10000)+n+1);
+      const cities=demoCities[u];
+      return {31:cities[j],32:code(j),33:"А",34:j?code(0):"—",35:j?cities[0]:"—",
+        36:u,37:regionName(u,4),38:"—",39:String(1+j%3),42:u,43:regionName(u)};
+    }
+    function demoRoutes(u,rf){
+      if(!demoCities[u])return [];
+      if(!rf)return demoCities[u].map((_,j)=>demoRoute(u,j));
+      const destinations=["76","77","82","75"].filter(k=>k!==u).slice(0,3).sort();
+      return destinations.flatMap(k=>demoCities[k].slice(0,k===destinations[1]?2:3).map((_,j)=>({
+        ...demoRoute(k,j),40:"Тарифный пояс "+(k==="77"?3:2),
+        41:demoCities[u][0]+" — "+demoCities[k][0]
+      })));
+    }
     function records(i,u=office,m=inter){
       let cached=localStorage.getItem(storage(i,u,m));
+      if(i===6){
+        if(!cached)return demoRoutes(u,m);
+        const saved=JSON.parse(cached);
+        // Only refresh untouched legacy fixture rows. Preserve edits and deletions.
+        const existing=new Set(saved.map(r=>r[32]));
+        const fresh=demoRoutes(u,m);
+        return saved.flatMap(r=>{
+          const j=seed.findIndex((a,n)=>r[32]===(u==="75"?a[32]:String(+u*10000+n+1)));
+          if(j<0||!fresh[j])return [r];
+          const a=seed[j],oldName=(u==="75"?"":regionName(u,4)+" · ")+a[31];
+          if(!m){
+            const updated={...r};
+            if(r[31]!==oldName)return [r];
+            updated[31]=fresh[j][31];
+            if(r[36]===a[36]){updated[36]=u;updated[37]=fresh[j][37]}
+            if(r[34]===(j?a[34]:String(+fresh[0][32]+1)))updated[34]=fresh[j][34];
+            return [updated];
+          }
+          if(r[31]!==oldName||[33,36,38,39,40,41,42].some(k=>r[k]!==a[k])||
+            r[34]!==(!j?(u==="75"?seed[1][32]:String(+u*10000+2)):a[34]))return [r];
+          return m&&existing.has(fresh[j][32])?[]:[fresh[j]];
+        });
+      }
       if(cached)return JSON.parse(cached);
       let rows=seed.map(a=>Object.fromEntries(spec[i].keys.map(k=>[k,a[k]])));
       if(i===0)rows.forEach((r,j)=>{r[6]=r[6].replace(/^0(?=\d{3}$)/,"");r[69]=j%2?"2-й уровень":"1-й уровень";});
@@ -1056,10 +1105,10 @@
         rows.push({[k]:"0"+a[2]+(i===1?"01":"11"),[k+1]:i===1?a[4]+" · Центральный район":a[16],[k+2]:a[2],[k+3]:a[3],...(i===1?{14:a[14]}:{})});
       }
       if(i===3)rows.forEach(r=>r.office="75");
-      if(i===6&&u!=="75")rows.forEach((r,j)=>{r[31]=regionName(u,4)+" · "+r[31];r[32]=String(+u*10000+j+1)});
+
       if(i===9&&u!=="75")rows.forEach(r=>r[53]+=" · "+regionName(u,4));
       if(i===3)for(let j=8;j<2048;j++)rows.push({...rows[j%8],19:String(150000+j),20:"Отделение № "+j});
-      if (i === 6 && rows.length > 1) rows[0][34] = rows[1][32];
+
       return rows;
     }
     const regionName=(k,f=3)=>records(0).find(a=>a[2]===k)?.[f]||"—";
@@ -2052,7 +2101,7 @@
         case 34:return col(6,32).filter(x=>x!==a[32]);
         case 39:return col(0,2).map((_,j)=>String(j+1));
         case 40:return [...new Set(seed.map(row=>row[40]))];
-        case 41:return col(5,27);
+        case 41:return [...new Set([...demoRoutes(office,true).map(r=>r[41]),...col(5,27)])];
         case 46:return ["XML","CSV","TXT"];
         case 47:return years();
         case 48:return ["1","2"];
