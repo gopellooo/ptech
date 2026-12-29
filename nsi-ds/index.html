@@ -461,6 +461,17 @@ body > [data-tippy-root] > [class*="DatePickerDropdown__DatePickerDropdownStyled
     Arial,
     sans-serif;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .batch {
+    animation: batch-enter 200ms ease-out;
+  }
+}
+@keyframes batch-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
 .notice {
   position: fixed;
   top: 16px;
